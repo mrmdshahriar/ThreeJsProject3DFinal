@@ -1,0 +1,143 @@
+﻿
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>MousePaintingFinal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r126/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.126.1/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+    <div>
+
+        <script>
+
+            var scene = new THREE.Scene();
+
+            var camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+
+            var renderer = new THREE.WebGLRenderer();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            var controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+
+            var HemisphereLight = new THREE.HemisphereLight(
+                0xddeeff, // sky color
+                0x202020, // ground color
+                2, // intensity
+            );
+
+            scene.add(HemisphereLight);
+
+            var DirectionalLight = new THREE.DirectionalLight(0xffffff, 3);
+            DirectionalLight.position.set(5, 5, 5);
+
+            scene.add(DirectionalLight);
+
+
+            var canvas = document.createElement('canvas');
+            canvas.width = 250;
+            canvas.height = 250;
+            var ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = 'green';
+
+            var texture = new THREE.CanvasTexture(canvas);
+            texture.needsUpdate = true;
+
+
+            var material11 = new THREE.MeshBasicMaterial({
+                map: texture,
+                side: THREE.DoubleSide
+            });
+
+            material11.transparent = true;
+
+            var mesh3 = new THREE.Mesh(new THREE.PlaneGeometry(50, 10), material11);
+
+            scene.add(mesh3);
+
+
+
+            var geometry = new THREE.BoxGeometry(2, 2, 2);
+
+            //var material = new THREE.MeshStandardMaterial({ color: '#dddddd', map: texture });
+            var material = new THREE.MeshStandardMaterial({ color: 0xffffff });
+            var cube = new THREE.Mesh(geometry, material);
+            scene.add(cube);
+
+            var raycaster = new THREE.Raycaster();
+            var mouse = new THREE.Vector2();
+
+            let isPainting = false;
+
+            renderer.domElement.addEventListener('mousedown', (event) => {
+
+                debugger;
+
+                var dd = event;
+
+                isPainting = true;
+
+                ctx.beginPath();
+                ctx.moveTo(event.offsetX, event.offsetY);
+            });
+
+            renderer.domElement.addEventListener('mousemove', (event) => {
+
+                debugger;
+
+                var dd2 = event;
+
+                //if (!isPainting) return;
+
+                mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
+
+                raycaster.setFromCamera(mouse, camera);
+                var intersects = raycaster.intersectObject(cube);
+
+                if (intersects.length > 0) {
+
+                    debugger;
+
+                    var point = intersects[0].point;
+
+                    // Implement painting logic here, modifying the texture
+                    // Example: Create a circle at the intersection point
+                    // You'll need to update a texture or canvas here
+
+                    //if (isPainting) {
+                    //    ctx.lineTo(event.offsetX, event.offsetY);
+                    //    ctx.stroke();
+                    //}
+                }
+            });
+
+            renderer.domElement.addEventListener('mouseup', (event) => {
+                isPainting = false;
+            });
+
+            function animate() {
+                controls.update();
+                texture.needsUpdate = true;
+                requestAnimationFrame(animate);
+                renderer.render(scene, camera);
+            }
+
+            animate();
+
+        </script>
+
+    </div>
+</body>
+</html>

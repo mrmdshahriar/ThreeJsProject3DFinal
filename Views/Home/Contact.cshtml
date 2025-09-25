@@ -1,0 +1,1562 @@
+﻿@{
+    ViewBag.Title = "Contact";
+}
+
+<h1>3d Demo</h1>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r126/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.126.1/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/geometries/DecalGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/objects/Sky.js"></script>
+
+
+
+<div class="content">
+    <div id="three-container" style="width:100%; height:600px;"></div>
+</div>
+
+<div id="canvasNew">
+
+
+</div>
+
+<hr />
+
+<canvas id="myCanvas" width="300" height="200" style="background-color:lightblue;"></canvas>
+
+<style>
+    #three-container {
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .content {
+        position: relative;
+    }
+
+    button {
+        margin: 5px;
+        padding: 10px 20px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+</style>
+
+
+<script type="module">
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color('lightblue');
+
+    var container = document.getElementById('three-container');
+    var label = document.getElementById('label');
+
+    var camera = new THREE.PerspectiveCamera(70, container.clientWidth / container.clientHeight, 1, 1000);
+    camera.position.set(0, 0, 5);
+    //camera.position.z = 5;
+
+    var renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap; // default THREE.PCFShadowMap
+
+    container.appendChild(renderer.domElement);
+
+    var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    //controls.autoRotate = true;
+    //controls.autoRotateSpeed = 1.5;
+
+    var light3 = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.5);
+    scene.add(light3);
+
+
+
+    //-----------------------------------------------------
+
+
+    /* const canvas = document.getElementById("myCanvas");*/
+
+    //var ctx = canvas.getContext("2d");
+    //ctx.strokeStyle = 'red';
+    //ctx.beginPath();
+    //ctx.arc(70, 50, 40, 0, 2 * Math.PI);
+    //ctx.stroke(); // Or ctx.fill(); for a filled circle
+
+    //ctx.beginPath();
+    ////ctx.stroke();
+    //ctx.arc(150, 50, 30, Math.PI / 3, 2 * Math.PI);
+    //ctx.stroke();
+
+
+    //ctx.beginPath();
+    //ctx.arc(70, 50, 40, 0, 2 * Math.PI);
+    //ctx.stroke();
+
+
+
+    //ctx.beginPath();
+    //ctx.arc(100, 60, 70, 0, 2 * Math.PI);
+    //ctx.strokeStyle = 'green';
+    //ctx.stroke();
+
+
+    //ctx.clearRect(0, 0, 100, canvas.height);
+    //ctx.fillStyle = 'green';
+    //ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    //console.log(ctx);
+
+    //-------------------------------------------------------
+
+
+    var boxGeo = new THREE.BoxGeometry(2, 1, 2);
+    var boxMat = new THREE.MeshStandardMaterial({ color: 0x3399ff });
+    var box = new THREE.Mesh(boxGeo, boxMat);
+    //scene.add(box);
+
+
+    var bbox = new THREE.Box3().setFromObject(box);
+    var center = new THREE.Vector3();
+    bbox.getCenter(center);
+
+
+    var size = new THREE.Vector3();
+    bbox.getSize(size);
+
+
+    var circleGeo = new THREE.CircleGeometry(0.5, 6, 32);
+    var circleMat = new THREE.MeshBasicMaterial({ color: 0xff0000, side: THREE.DoubleSide });
+    var circle = new THREE.Mesh(circleGeo, circleMat);
+
+    // Place the circle on top center of box
+    var cntr = center.clone();
+
+    center.z = center.z + size.z / 2 + 0.01; // slight offset to prevent z-fighting
+
+    /*circle.position.copy(center);*/
+
+    circle.position.set(center.x, center.y, center.z);
+
+    // Face circle upward
+    //circle.rotation.x =  Math.PI / 2;
+
+    // Add to scene
+    //box.add(circle);
+
+
+    //---------------------------------------------------------....
+
+    var sky = new THREE.Sky();
+
+    sky.scale.setScalar(40000);
+
+    var phi = 1.5714;  // MathUtils.degToRad(90);
+
+    var theta = 3.1428; // MathUtils.degToRad(180);
+
+    var sunPosition = new THREE.Vector3().setFromSphericalCoords(100, phi, theta);
+
+    sky.material.uniforms.sunPosition.value = sunPosition;
+
+    //scene.add(sky);
+
+
+    //-------------------------------------------------------
+
+    const axesHelper = new THREE.AxesHelper(5);
+    scene.add(axesHelper);
+
+    const dir = new THREE.Vector3(1, 2, 0);
+
+    //normalize the direction vector (convert to vector of length 1)
+    dir.normalize();
+
+    const origin = new THREE.Vector3(0, 0, 0);
+    const length = 1;
+    const hex = 0xffff00;
+
+    const arrowHelper = new THREE.ArrowHelper(dir, origin, length, hex);
+    scene.add(arrowHelper);
+
+    //const sphere99 = new THREE.SphereGeometry();
+    //const object99 = new THREE.Mesh(sphere99, new THREE.MeshBasicMaterial(0xff0000));
+    //const box99 = new THREE.BoxHelper(object99, 0xffff00);
+    //scene.add(box99);
+
+
+    const geometry = new THREE.SphereGeometry(1, 100, 100, 0, 3.16672539481851, 1.39486713819387, 0.622035345410779 );
+
+    //const material = new THREE.MeshStandardMaterial({ color: "cyan" });
+
+     const material = new THREE.MeshStandardMaterial({ color: "green", side: THREE.DoubleSide });
+
+    const sphere = new THREE.Mesh(geometry, material);
+
+    sphere.position.set(0, 0, 0);
+
+    //const box99 = new THREE.BoxHelper(sphere, 0xffff00);
+    //scene.add(box99);
+
+
+    const box77 = new THREE.Box3();
+    box77.setFromCenterAndSize(new THREE.Vector3(1, 1, 1), new THREE.Vector3(2, 1, 3));
+
+    const helper77 = new THREE.Box3Helper(box77, 0xffff00);
+    //scene.add(helper77);
+
+
+    scene.add(sphere);
+
+
+
+    const helper999 = new THREE.CameraHelper(camera);
+    //scene.add(helper999);
+
+
+    const light55 = new THREE.DirectionalLight(0xFFFFFF);
+    scene.add(light55);
+
+    const helper55 = new THREE.DirectionalLightHelper(light55, 5);
+    //scene.add(helper55);
+
+
+
+
+    const size88 = 10;
+    const divisions88 = 10;
+
+    const gridHelper88 = new THREE.GridHelper(size88, divisions88);
+    //scene.add(gridHelper88);
+
+
+
+    const radius89 = 10;
+    const sectors89 = 16;
+    const rings89 = 8;
+    const divisions89 = 64;
+
+    const helper89 = new THREE.PolarGridHelper(radius89, sectors89, rings89, divisions89);
+    //scene.add(helper89);
+
+
+    const light67 = new THREE.HemisphereLight(0xffffbb, 0x080820, 1);
+    const helper67 = new THREE.HemisphereLightHelper(light67, 5);
+    //scene.add(helper67);
+
+
+    const plane56 = new THREE.Plane(new THREE.Vector3(1, 1, 0.2), 3);
+    const helper56 = new THREE.PlaneHelper(plane56, 1, 0xffff00);
+    //scene.add(helper56);
+
+
+
+
+    const pointLight34 = new THREE.PointLight(0xff0000, 1, 100);
+    pointLight34.position.set(10, 10, 10);
+    //scene.add(pointLight34);
+
+    const sphereSize34 = 1;
+    const pointLightHelper34 = new THREE.PointLightHelper(pointLight34, sphereSize34);
+    //scene.add(pointLightHelper34);
+
+
+
+    const helper44 = new THREE.SkeletonHelper(sphere);
+    //scene.add(helper44);
+
+
+
+    const spotLight444 = new THREE.SpotLight(0xffffff);
+    spotLight444.position.set(10, 10, 10);
+    //scene.add(spotLight444);
+
+    const spotLightHelper444 = new THREE.SpotLightHelper(spotLight444);
+    //scene.add(spotLightHelper444);
+
+
+
+
+    const heartShape = new THREE.Shape();
+
+    heartShape.moveTo(25, 25);
+    heartShape.bezierCurveTo(25, 25, 20, 0, 0, 0);
+    heartShape.bezierCurveTo(- 30, 0, - 30, 35, - 30, 35);
+    heartShape.bezierCurveTo(- 30, 55, - 10, 77, 25, 95);
+    heartShape.bezierCurveTo(60, 77, 80, 55, 80, 35);
+    heartShape.bezierCurveTo(80, 35, 80, 0, 50, 0);
+    heartShape.bezierCurveTo(35, 0, 25, 25, 25, 25);
+
+    const extrudeSettings = {
+        depth: 8,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 2,
+        bevelSize: 1,
+        bevelThickness: 1
+    };
+
+    const geometry77 = new THREE.ExtrudeGeometry(heartShape, extrudeSettings);
+
+    const mesh334 = new THREE.Mesh(geometry77, new THREE.MeshPhongMaterial({ color: 'red' }));
+
+    //scene.add(mesh334);
+
+
+
+
+
+    //const path = new THREE.Path();
+    //path.moveTo(0, 0);
+    //path.bezierCurveTo(50, 50, 35, 95, 50, 50);
+
+    //const points = path.getPoints(50);
+    //const geometry779 = new THREE.BufferGeometry().setFromPoints(points);
+
+    //const material779 = new THREE.LineBasicMaterial({ color: 0x0000ff });
+    //const curveObject = new THREE.Line(geometry779, material779);
+    //scene.add(curveObject);
+
+
+    var shape88 = new THREE.Shape();
+
+    shape88.moveTo(8, 5);
+
+    shape88.bezierCurveTo(10, 15, 25, 15, 30, 0);
+
+
+    var geometry88 = new THREE.ExtrudeGeometry(shape88, {
+        depth: 12,
+        bevelEnabled: true,
+        bevelSegments: 20,
+        steps: 2,
+        bevelSize: 1,
+        bevelThickness: 1
+    });
+
+    var material88 = new THREE.MeshStandardMaterial({ color: 0xff6600, roughness: 0.5, metalness: 0.3 });
+    var mesh88 = new THREE.Mesh(geometry88, material88);
+    //scene.add(mesh88);
+
+
+    var geometry23 = new THREE.PlaneGeometry(1, 1, 30, 30);
+
+    var material32 = new THREE.MeshBasicMaterial({ color: 'green', side: THREE.DoubleSide });
+
+    var plane888 = new THREE.Mesh(geometry23, material32);
+
+    //scene.add(plane888);
+
+    plane888.rotation.x = 1.5;
+
+
+
+    var geometry112 = new THREE.TorusGeometry(10, 3, 16, 100, Math.PI);
+    var material112 = new THREE.MeshBasicMaterial({ color: 'red' });
+    var torus = new THREE.Mesh(geometry112, material112);
+    //scene.add(torus);
+
+
+    var geometry7777 = new THREE.CircleGeometry(5, 32);
+    var material7777 = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+    var circle = new THREE.Mesh(geometry7777, material7777);
+    //scene.add(circle);
+
+
+    var geometry334 = new THREE.ConeGeometry(5, 20, 32);
+    var material334 = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+    var cone = new THREE.Mesh(geometry334, material334);
+    //scene.add(cone);
+
+
+    var geometry633 = new THREE.CylinderGeometry(5, 5, 20, 32);
+    var material855 = new THREE.MeshBasicMaterial({ color: 'green' });
+    var cylinder = new THREE.Mesh(geometry, material);
+    //scene.add(cylinder);
+
+
+    var geometry332 = new THREE.BoxGeometry(100, 100, 100);
+    var edges = new THREE.EdgesGeometry(geometry332);
+    var line122 = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffffff }));
+    //scene.add(line122);
+
+
+
+
+    //------------------------------------------------------
+
+
+    //var loaderDemo = new THREE.TextureLoader();
+
+    //var textureDemo = loaderDemo.load('/img1.jpg');
+
+
+    var loader = new THREE.GLTFLoader();
+
+    loader.load('/Teeth_Version04.glb', (gltf) => {
+
+        gltf.scene.traverse((child) => {
+
+            if (child.isMesh) {
+
+                child.material = new THREE.MeshStandardMaterial({ color: '#dddddd' });
+            }
+        });
+
+        //scene.add(gltf.scene);
+
+
+        // var decalMaterial = new THREE.MeshBasicMaterial({
+        //  map: textureDemo,
+        //  transparent: true,
+        //  depthTest: true,
+        //  depthWrite: false,
+        //  polygonOffset: true,
+        //  polygonOffsetFactor: -4
+        // });
+
+
+        // var position = new THREE.Vector3(0, 0, 1);
+
+        // var orientation = new THREE.Euler(0, 0, 0);
+
+        //var size = new THREE.Vector3(1, 1, 1);
+
+
+        //scene.traverse((child) => {
+
+        //    if (child.isMesh) {
+
+        //        child.material = new THREE.MeshStandardMaterial({ color: 'red' });
+        //    }
+        //});
+
+
+
+        // var decalGeometry = new THREE.DecalGeometry(c, position, orientation, size);
+
+        // //var decal = new THREE.Mesh(decalGeometry, decalMaterial);
+
+        // //scene.add(decal);
+
+        //  c.geometry = decalGeometry;
+        //  c.material = decalMaterial;
+        // });
+    });
+
+    var loaderDemo = new THREE.TextureLoader();
+
+    var textureDemo = loaderDemo.load('/img1.jpg');
+
+
+    window.document.addEventListener('click', () => {
+
+        //scene.traverse((child) => {
+
+        //    if (child.isMesh) {
+
+        //        //child.material = new THREE.MeshStandardMaterial({ color: 'red' });
+
+        //        var decalMaterial = new THREE.MeshBasicMaterial({
+        //            map: textureDemo,
+        //            transparent: true,
+        //            depthTest: true,
+        //            depthWrite: false,
+        //            polygonOffset: true,
+        //            polygonOffsetFactor: -4
+        //        });
+
+
+        //        var position = new THREE.Vector3(1, 1, 1);
+
+        //        var orientation = new THREE.Euler(0, 0, 0);
+
+        //        var size = new THREE.Vector3(1, 1, 2);
+
+        //        var decalGeometry = new THREE.DecalGeometry(child, position, orientation, size);
+
+        //        var decal = new THREE.Mesh(decalGeometry, decalMaterial);
+
+        //        scene.add(decal);
+        //    }
+        //});
+    });
+
+
+
+
+
+
+    //-----------------------------------------------------
+
+
+
+    //var directionalLight = new THREE.DirectionalLight(0xf0f0f0, 0.1);
+    //directionalLight.position.set(0, 0, 50);
+    //scene.add(directionalLight);
+
+    //var loader = new THREE.GLTFLoader();
+    //var selectedTeeth = {};
+    //var selectedMeshes = new Set();
+    //let bridgeBuffer = [];
+
+    //-------------------------------------------------------------
+
+
+    //var canvas = document.createElement('canvas');
+    //canvas.width = 250;
+    //canvas.height = 250;
+    ////canvas.style.backgroundColor = 'yellow';
+
+
+    //var canvasNew = document.querySelector("#canvasNew");
+    //canvasNew.append(canvas);
+
+
+    //var ctx = canvas.getContext('2d');
+    //ctx.fillStyle = 'white';
+    //ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    //var drawing = false;
+
+    //canvas.addEventListener('mousedown', (event) => {
+    //    drawing = true;
+    //    ctx.beginPath();
+    //    ctx.moveTo(event.offsetX, event.offsetY);
+    //});
+
+    //canvas.addEventListener('mousemove', (event) => {
+    //    if (drawing) {
+    //        ctx.lineTo(event.offsetX, event.offsetY);
+    //        ctx.strokeStyle = 'red';
+    //        ctx.stroke();
+    //    }
+    //});
+
+    //canvas.addEventListener('mouseup', () => {
+    //    drawing = false;
+    //});
+
+    //canvas.addEventListener('mouseout', () => {
+    //    drawing = false;
+    //});
+
+    //var texture = new THREE.CanvasTexture(canvas);
+
+
+    //var materialForAllObject = new THREE.MeshStandardMaterial({ color: 0xffffff, map: texture, side: THREE.FrontSide });
+
+    //var materialForAllObject = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+    //loader.load('/finalTest.glb', (gltf) => {
+
+    //    gltf.scene.traverse((child) => {
+
+    //        if (child.isMesh) {
+    //            if (!child.name || child.name === "") {
+    //                child.name = "Tooth_" + child.id;
+    //            }
+
+    //            child.material = new THREE.MeshStandardMaterial({ color: '#dddddd', map: texture });
+    //        }
+    //    });
+    //    scene.add(gltf.scene);
+    //});
+
+
+    /*var geometry = new THREE.BoxGeometry(3, 2, 2);*/
+
+    //var geometry = new THREE.SphereGeometry(0.5, 100, 100);
+
+    //var geometry = new THREE.BoxGeometry(1, 1, 1);
+
+    //const materials = [
+    //    new THREE.MeshBasicMaterial({ color: 'green' }), // right (+X)
+    //    new THREE.MeshBasicMaterial({ color: 'red' }), // left (–X)
+    //    new THREE.MeshBasicMaterial({ color: 'blue' }), // top (+Y)
+    //    new THREE.MeshBasicMaterial({ color: 'orange' }), // bottom (–Y)
+    //    /*        new THREE.MeshBasicMaterial({ map: texture }), // ✅ front (+Z)*/
+    //    new THREE.MeshBasicMaterial({ color: 'yellow' }), // ✅ front (+Z)
+    //    new THREE.MeshBasicMaterial({ color: 'lightgreen' }), // back (–Z)
+    //];
+
+
+    //var geometry = new THREE.SphereGeometry(1, 32, 32);
+    //var material = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+    //var sphere = new THREE.Mesh(geometry, materials);
+    //scene.add(sphere);
+
+
+
+    //const geometry = new THREE.SphereGeometry(1, 30, 30); // low segment count to see color difference
+
+    //const colors = [];
+
+    //for (let i = 0; i < geometry.attributes.position.count; i++) {
+    //    colors.push(Math.random(), Math.random(), Math.random());
+    //}
+
+    //console.log(colors);
+
+
+    //geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+    //const material = new THREE.MeshStandardMaterial({
+    //    vertexColors: true, // must enable vertexColors!
+    //    flatShading: true    // better for seeing color difference
+    //});
+
+    //---------------------------------------------------------------------------
+
+    //var geometry = new THREE.SphereGeometry(1, 50, 50);
+
+    //var material = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+
+    //var sphere = new THREE.Mesh(geometry, material);
+
+    //scene.add(sphere);
+
+
+    //var decalTexture = new THREE.TextureLoader().load('/img3.jpg');
+
+    //var decalMaterial = new THREE.MeshBasicMaterial({
+    //    map: decalTexture,
+    //    //transparent: true,
+    //    depthTest: true,
+    //    depthWrite: false,
+    //    polygonOffset: true,
+    //    polygonOffsetFactor: -10
+    //});
+
+    //var decal = new THREE.Mesh(
+    //    new THREE.DecalGeometry(sphere, new THREE.Vector3(0, 0, 1), new THREE.Euler(0, 0, 0), new THREE.Vector3(0.5, 0.5, 0.5)),
+    //    decalMaterial
+    //);
+
+    //scene.add(decal);
+
+    //-------------------------------------------------------------
+
+
+    //var boxGeo = new THREE.BoxGeometry(2, 2, 2);
+
+    //var boxMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
+
+    //var box = new THREE.Mesh(boxGeo, boxMat);
+
+    //scene.add(box);
+
+    //var textureLoader = new THREE.TextureLoader();
+
+    //textureLoader.load('/img3.jpg', (logoTex) => {
+
+    //    var decalMaterial = new THREE.MeshBasicMaterial({
+    //        map: logoTex,
+    //        transparent: true,
+    //        depthTest: true,
+    //        depthWrite: false,
+    //        polygonOffset: true,
+    //        polygonOffsetFactor: -4
+    //    });
+
+    //    // Position decal on front face of box (z+ face)
+    //    var position = new THREE.Vector3(0, 0, 1); // front face
+
+    //    var orientation = new THREE.Euler(0, 0, 0); // flat face, no rotation
+
+    //    var size = new THREE.Vector3(1, 1, 1); // width, height, depth of decal box
+
+    //    var decalGeometry = new THREE.DecalGeometry(box, position, orientation, size);
+
+    //    var decal = new THREE.Mesh(decalGeometry, decalMaterial);
+
+    //    scene.add(decal);
+    //});
+
+
+
+
+
+
+    //--------------------------------------------------------------
+
+
+
+    //var loader1 = new THREE.TextureLoader();
+    //var texture1 = loader1.load('/fbimage.jpg');
+    //var material = new THREE.MeshStandardMaterial({ color: 'blue', map: texture1 });
+
+
+    /*var material = new THREE.MeshStandardMaterial({ color: 'blue', map: texture});*/
+    /*    var mesh1 = new THREE.Mesh(geometry, material);*/
+
+    //var mesh1 = new THREE.Mesh(geometry, materials);
+
+    //mesh1.name = "Shahriar";
+
+    /*    var mesh1 = new THREE.Mesh(geometry, materialForAllObject);*/
+    //scene.add(mesh1);
+
+
+    //var geometry100 = new THREE.SphereGeometry(1, 100, 100);
+
+    //var geometry100 = new THREE.BoxGeometry(2, 2, 2);
+
+    //var loader100 = new THREE.TextureLoader();
+
+    //var texture100 = loader100.load('/fbimage.jpg');
+    //texture100.wrapS = THREE.RepeatWrapping;
+    //texture100.wrapT = THREE.RepeatWrapping;
+    //texture100.repeat.x = 1;
+    //texture100.repeat.y = 2;
+
+    //var material100 = new THREE.MeshStandardMaterial({
+    //    color: 'lightblue', map: texture100, roughness: 0, metalness: 0.4
+    //});
+    //var mesh100 = new THREE.Mesh(geometry100, material100);
+    //mesh100.position.set(0, 0, 0);
+    //scene.add(mesh100);
+
+
+    //const canvas = yourCanvasTexture.image;
+
+    //// Convert canvas to PNG
+    //const dataURL = canvas.toDataURL('image/png');
+
+    //// Trigger download
+    //const link = document.createElement('a');
+    //link.download = 'painted-texture.png';
+    //link.href = dataURL;
+    //link.click();
+
+
+
+
+
+    //--------------------Final--------------------------------------------
+
+
+
+    //var raycaster = new THREE.Raycaster();
+    //var mouse = new THREE.Vector2();
+
+    //var isPainting = false;
+    //var printStart = false;
+
+    //renderer.domElement.addEventListener('dblclick', (event) => {
+    //    debugger;
+    //    if (isPainting) {
+    //        isPainting = false;
+    //        controls.enabled = true;
+    //    }
+    //    else {
+    //        isPainting = true;
+    //        controls.enabled = false;
+    //    }
+    //});
+
+    //renderer.domElement.addEventListener('mousedown', (event) => {
+    //    debugger;
+    //    if (isPainting) {
+    //        printStart = true;
+    //    }
+    //});
+
+    //renderer.domElement.addEventListener('mouseup', (event) => {
+    //    debugger;
+    //    printStart = false;
+    //});
+
+    //renderer.domElement.addEventListener('mousemove', (event) => {
+    //    debugger;
+    //    if (!isPainting) {
+    //        return;
+    //    }
+    //    if (!printStart) {
+    //        return;
+    //    }
+
+    //    var rect = container.getBoundingClientRect();
+    //    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    //    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    //    raycaster.setFromCamera(mouse, camera);
+
+    //    var intersects = raycaster.intersectObjects(scene.children, true);
+
+    //    if (intersects.length > 0) {
+
+    //        debugger;
+
+    //        var obj = intersects[0].object;
+
+    //        var point = intersects[0].point;
+
+    //        var uv = intersects[0].uv;
+
+    //        if (uv) {
+
+    //            var canvasX = uv.x * canvas.width;
+    //            var canvasY = (1 - uv.y) * canvas.height;
+
+    //            ctx.beginPath();
+    //            ctx.arc(canvasX, canvasY, 1, 0, 2 * Math.PI);
+    //            ctx.fill();
+    //            ctx.fillStyle = 'red';
+    //        }
+
+    //        //var geometry112 = new THREE.BoxGeometry(0.02, 0.02, 0.02);
+    //        //var material12 = new THREE.MeshStandardMaterial({ color:'red' });
+    //        //var mesh12 = new THREE.Mesh(geometry112, material12);
+
+    //        //mesh12.position.x = point.x;
+    //        //mesh12.position.y = point.y;
+    //        //mesh12.position.z = point.z;
+
+    //        //scene.add(mesh12);
+    //    }
+    //});
+
+
+
+    //var raycaster = new THREE.Raycaster();
+    //var mouse = new THREE.Vector2();
+
+    //renderer.domElement.addEventListener('click', (event) => {
+
+    //    debugger;
+
+    //    var rect = container.getBoundingClientRect();
+    //    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    //    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    //    raycaster.setFromCamera(mouse, camera);
+
+    //    var intersects = raycaster.intersectObjects(scene.children, true);
+
+    //    if (intersects.length > 0) {
+
+    //        var selected = intersects[0].object;
+
+    //           debugger;
+
+    //        var intersection = intersects[0];
+
+    //        var point = intersection.point;
+
+    //        //var geometry = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+    //        //var material12 = new THREE.MeshStandardMaterial({ color:'red' });
+    //        //var mesh12 = new THREE.Mesh(geometry, material12);
+
+    //        //mesh12.position.x = point.x;
+    //        //mesh12.position.y = point.y;
+    //        //mesh12.position.z = point.z;
+
+    //       // scene.add(mesh12);
+
+
+    //           ctx.fillStyle = 'red';
+    //           ctx.beginPath();
+    //           ctx.arc(1, 0.2, 10, 0, 2 * Math.PI);
+
+
+    //        //ctx.arc(event.clientX, event.clientY, 30, 0, Math.PI);
+
+    //        ctx.fill();
+
+    //        texture.needsUpdate = true;
+    //    }
+    //});
+
+
+    //-----------------------------------------------------------
+
+
+    /*  var geometry6 = new THREE.SphereGeometry(15, 32, 16);*/
+    //var geometry6 = new THREE.SphereGeometry(2, 50, 50);
+    //var material6 = new THREE.MeshBasicMaterial({ color: 0xf0f0f0 });
+    //var sphere6 = new THREE.Mesh(geometry6, material6);
+    //scene.add(sphere6);
+
+
+
+    // Set up event listener for clicks on the object
+    //var raycaster1 = new THREE.Raycaster();
+
+    //document.addEventListener('click', (event) => {
+
+    //    debugger;
+
+    //    var mouse = {
+
+    //        x: (event.clientX / window.innerWidth) * 2 - 1,
+    //        y: -(event.clientY / window.innerHeight) * 2 + 1
+    //    };
+
+    //    raycaster1.setFromCamera(mouse, camera);
+
+    //    debugger;
+
+    //    var intersects = raycaster1.intersectObjects(scene.children);
+
+    //    if (intersects.length > 0) {
+    //        var intersection = intersects[0];
+
+    //        var point = intersection.point;
+
+    //        console.log("point");
+    //        console.log(point);
+    //        var normal = intersection.face.normal;
+
+    //        console.log("normal");
+    //        console.log(normal);
+
+    //        // Calculate the UV coordinates based on the intersection point
+    //        var uv = intersection.uv;
+
+
+    //        // Draw on the canvas (e.g., a red dot)
+    //        ctx.fillStyle = 'red';
+    //        ctx.beginPath();
+
+    //        //ctx.arc(uv.x * canvas.width, uv.y * canvas.height, 10, 0, 2 * Math.PI);
+
+    //        //ctx.arc(uv.x + point.x, uv.y + point.y, 10, 0, 2 * Math.PI);
+
+    //        ctx.arc(16, 17, 50, 0, 2 * Math.PI);
+
+    //        ctx.fill();
+
+    //        // Update the texture
+    //        texture.needsUpdate = true;
+    //    }
+    //});
+
+    // Apply the texture to the material
+    /*    materialForAllObject.map = texture;*/
+
+
+    //-------------------Old------------******************---------------------------------
+
+    //var raycaster = new THREE.Raycaster();
+    //var mouse = new THREE.Vector2();
+
+    //container.addEventListener('click', (event) => {
+
+    //    debugger;
+
+    //    var rect = container.getBoundingClientRect();
+    //    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    //    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    //    raycaster.setFromCamera(mouse, camera);
+
+    //    var intersects = raycaster.intersectObjects(scene.children, true);
+
+    //    if (intersects.length > 0) {
+
+    //        var selected = intersects[0].object;
+    //        //toggleToothSelection(selected);
+
+    //           debugger;
+
+    //           var intersection = intersects[0];
+
+    //        var point = intersection.point;
+
+    //        var geometry = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+    //        var material12 = new THREE.MeshStandardMaterial({ color:'red' });
+    //        var mesh12 = new THREE.Mesh(geometry, material12);
+
+    //        var uv1 = intersection.uv;
+
+    //        //mesh12.position.x = point.x;
+    //        //mesh12.position.y = point.y;
+    //        //mesh12.position.z = point.z;
+
+    //       // scene.add(mesh12);
+
+    //           var normal = intersection.face.normal;
+
+    //           var uv = intersection.uv;
+
+    //           ctx.fillStyle = 'red';
+    //           ctx.beginPath();
+    //           //ctx.arc(1, 0.2, 10, 0, 2 * Math.PI);
+
+
+    //        //ctx.arc(event.clientX, event.clientY, 30, 0, Math.PI);
+
+    //        ctx.fill();
+
+    //        texture.needsUpdate = true;
+    //    }
+    //});
+
+
+    //-------------------------------------------
+
+
+    //let drawing = false;
+
+    //canvas.addEventListener('mousedown', (event) => {
+    //    debugger;
+    //    drawing = true;
+    //    ctx.beginPath();
+    //    ctx.moveTo(event.offsetX, event.offsetY);
+    //});
+
+    //canvas.addEventListener('mousemove', (event) => {
+    //    debugger;
+    //    if (drawing) {
+    //        ctx.lineTo(event.offsetX, event.offsetY);
+    //        ctx.stroke();
+    //    }
+    //});
+
+    //canvas.addEventListener('mouseup', () => {
+    //    drawing = false;
+    //});
+
+    //canvas.addEventListener('mouseout', () => {
+    //    drawing = false;
+    //});
+
+
+
+
+
+
+    //function toggleToothSelection(tooth) {
+    //    debugger;
+
+    //    tooth.castShadow = true;
+    //    tooth.recieveShadow = true;
+
+    //    if (selectedMeshes.has(tooth)) {
+    //        selectedMeshes.delete(tooth);
+    //        tooth.material.color.set('#dddddd');
+    //    } else {
+    //        selectedMeshes.add(tooth);
+    //        tooth.material.color.set('#00ccff');
+    //    }
+    //    console.log("Selected Meshes Contains : ");
+    //    console.log(selectedMeshes);
+    //    // updateLabel();
+    //}
+
+    //function updateLabel() {
+    //    let summary = "Selected: ";
+    //    if (selectedMeshes.size === 0) {
+    //        summary += "None";
+    //    } else {
+    //        selectedMeshes.forEach(t => {
+    //            var status = selectedTeeth[t.name] || "No Status";
+    //            summary += `${t.name} (${status}), `;
+    //        });
+    //    }
+    //    label.innerText = summary.replace(/, $/, '');
+    //}
+
+    //function addRootCanalLine(tooth) {
+    //    var bbox = new THREE.Box3().setFromObject(tooth);
+    //    var center = new THREE.Vector3();
+    //    bbox.getCenter(center);
+    //    var material = new THREE.LineBasicMaterial({ color: 0xff0000 });
+    //    var geometry = new THREE.BufferGeometry().setFromPoints([
+    //        new THREE.Vector3(center.x, bbox.min.y, (center.z) + 0.2),
+    //        new THREE.Vector3(center.x, bbox.max.y, (center.z) + 0.2)
+    //    ]);
+    //    var line = new THREE.Line(geometry, material);
+    //    line.name = `${tooth.name}_rootcanal`;
+    //    scene.add(line);
+    //}
+
+    //function addExtractionCross(tooth) {
+    //    var bbox = new THREE.Box3().setFromObject(tooth);
+    //    var center = new THREE.Vector3();
+    //    bbox.getCenter(center);
+    //    var cross1 = new THREE.Line(
+    //        new THREE.BufferGeometry().setFromPoints([
+    //            new THREE.Vector3(bbox.min.x, bbox.min.y, (center.z) + 0.2),
+    //            new THREE.Vector3(bbox.max.x, bbox.max.y, (center.z) + 0.2)
+    //        ]),
+    //        new THREE.LineBasicMaterial({ color: 0xff0000 })
+    //    );
+    //    var cross2 = new THREE.Line(
+    //        new THREE.BufferGeometry().setFromPoints([
+    //            new THREE.Vector3(bbox.max.x, bbox.min.y, (center.z) + 0.2),
+    //            new THREE.Vector3(bbox.min.x, bbox.max.y, (center.z) + 0.2)
+    //        ]),
+    //        new THREE.LineBasicMaterial({ color: 0xff0000 })
+    //    );
+    //    cross1.name = `${tooth.name}_extract1`;
+    //    cross2.name = `${tooth.name}_extract2`;
+    //    scene.add(cross1);
+    //    scene.add(cross2);
+    //}
+
+    //function addToBridgeGroup(tooth) {
+    //    if (bridgeBuffer.includes(tooth)) return;
+    //    bridgeBuffer.push(tooth);
+    //    if (bridgeBuffer.length === 2) {
+    //        createBridge(bridgeBuffer[0], bridgeBuffer[1]);
+    //        bridgeBuffer = [];
+    //    }
+    //}
+
+    //function createBridge(tooth1, tooth2) {
+    //    var pos1 = new THREE.Box3().setFromObject(tooth1).getCenter(new THREE.Vector3());
+    //    var pos2 = new THREE.Box3().setFromObject(tooth2).getCenter(new THREE.Vector3());
+    //    var mid = new THREE.Vector3().addVectors(pos1, pos2).multiplyScalar(0.5);
+    //    var dir = new THREE.Vector3().subVectors(pos2, pos1);
+    //    var length = dir.length();
+    //    var geometry = new THREE.BoxGeometry(length, 0.05, 0.05);
+    //    var material = new THREE.MeshStandardMaterial({ color: 0xffa500, transparent: true, opacity: 0.6 });
+    //    var bridge = new THREE.Mesh(geometry, material);
+    //    bridge.position.copy(mid);
+    //    bridge.lookAt(pos2);
+    //    bridge.rotateX(Math.PI / 2);
+    //    scene.add(bridge);
+    //}
+
+    //window.applyStatus = function (status) {
+    //    if (selectedMeshes.size === 0) {
+    //        alert("Please select one or more teeth first.");
+    //        return;
+    //    }
+
+    //    selectedMeshes.forEach(tooth => {
+    //        selectedTeeth[tooth.name] = status;
+
+    //        switch (status) {
+    //            case "Missing":
+    //                tooth.visible = false;
+    //                break;
+    //            case "Root Canal":
+    //                addRootCanalLine(tooth);
+    //                break;
+    //            case "Extraction":
+    //                addExtractionCross(tooth);
+    //                break;
+    //            case "Bridge":
+    //                addToBridgeGroup(tooth);
+    //                break;
+    //        }
+    //    });
+
+    //    //  updateLabel();
+    //};
+
+
+    const geometry99 = new THREE.PlaneGeometry(10, 2, 200, 10); // lots of segments
+
+    const position = geometry99.attributes.position;
+
+    for (let i = 0; i < position.count; i++) {
+        let x = position.getX(i);
+        let y = Math.sin(x + Math.PI / 2) * 3.0; // amplitude = 1
+
+        position.setZ(i, y);       // push wave along Z
+    }
+
+    position.needsUpdate = true;
+
+    const material99 = new THREE.MeshBasicMaterial({ color: 0x0077ff, wireframe: true, side: THREE.DoubleSide });
+    const wave = new THREE.Mesh(geometry99, material99);
+    scene.add(wave);
+
+
+    const linkGeometry = new THREE.TorusGeometry(1, 0.3, 16, 32);
+    const linkMaterial = new THREE.MeshPhongMaterial({ color: 0xaaaaaa, metalness: 0.6, roughness: 0.3 });
+    const link = new THREE.Mesh(linkGeometry, linkMaterial);
+    scene.add(link);
+
+
+    function createChain(numLinks = 10, spacing = 2.2) {
+        const links = new THREE.Group();
+
+        for (let i = 0; i < numLinks; i++) {
+            const link = new THREE.Mesh(linkGeometry, linkMaterial);
+
+            // Position link along Z-axis
+            link.position.z = i * spacing;
+
+            // Rotate every second link by 90 degrees
+            if (i % 2 === 1) {
+                link.rotation.y = Math.PI / 2;
+            }
+
+            links.add(link);
+        }
+
+        return links;
+    }
+
+    const chain = createChain(12);
+    scene.add(chain);
+
+
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(10, 10, 10);
+    light.castShadow = true;
+    scene.add(light);
+
+    renderer.shadowMap.enabled = true;
+
+    chain.traverse(obj => {
+        if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+        }
+    });
+
+
+
+
+    var step = 0.02;
+
+    let angleDeg = 0;
+
+
+    function animate() {
+        controls.update();
+
+        chain.rotation.x = Math.cos(Date.now() * 0.001) * 10;
+
+        angleDeg -= 1;
+        const angleRad = angleDeg * (Math.PI / 180);
+
+        sphere.position.x = (10 * Math.cos(angleRad));
+        sphere.position.y = (10 * Math.sin(angleRad));
+
+        //step -= 0.02; // increase angle
+
+        //sphere.position.x = 10 * Math.cos(step); // circle X
+        //sphere.position.y = 10 * Math.sin(step); // circle Y
+
+        //texture.needsUpdate = true;
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+        var width = container.clientWidth;
+        var height = container.clientHeight;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+    });
+
+    // var scene = new THREE.Scene();
+    // scene.background = new THREE.Color('#717070');
+
+    // var container = document.getElementById('three-container');
+    // var label = document.getElementById('label');
+
+    //var camera = new THREE.PerspectiveCamera(45, container.clientWidth/container.clientHeight, 0.1, 1000);
+    //camera.position.set(0, 1, 3);
+
+    //var renderer = new THREE.WebGLRenderer({ antialias: true });
+    //renderer.setSize(container.clientWidth, container.clientHeight);
+    //container.appendChild(renderer.domElement);
+
+    // var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    // controls.enableDamping = true;
+
+    // var raycaster = new THREE.Raycaster();
+    // var mouse = new THREE.Vector2();
+
+    // var light = new THREE.HemisphereLight(0xCCCCCC, 0x444444, 1);
+    // light.position.set(0, 20, 0);
+    // scene.add(light);
+
+    // var directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+    // directionalLight.position.set(5, 10, 7.5);
+    // scene.add(directionalLight);
+
+    // var loader = new THREE.GLTFLoader();
+
+    // let lastSelectedTooth = null;
+    // var selectedTeeth = {};
+
+    // loader.load('/Untitled.glb', (gltf) => {
+    //     gltf.scene.traverse((child) => {
+    //         if (child.isMesh) {
+    //             if (!child.name || child.name === "") {
+    //                 child.name = "Tooth_" + child.id;
+    //             }
+    //             child.material = new THREE.MeshStandardMaterial({ color: '#dddddd' });
+    //         }
+    //     });
+    //     gltf.scene.rotation.y = Math.PI;
+    //     scene.add(gltf.scene);
+    // }, undefined, (error) => {
+    //     console.error('Error loading model:', error);
+    // });
+
+    // container.addEventListener('click', (event) => {
+    //     var rect = container.getBoundingClientRect();
+    //     mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    //     mouse.y = -((event.clientY - rect.top) / rect.height) + 1;
+
+    //     raycaster.setFromCamera(mouse, camera);
+    //     var intersects = raycaster.intersectObjects(scene.children, true);
+    //     if (intersects.length > 0) {
+    //         var selected = intersects[0].object;
+    //         var name = selected.name || selected.parent?.name || "Unnamed";
+    //         lastSelectedTooth = selected;
+    //         console.log("Selected:", name);
+    //         label.innerText = `Selected: ${name}`;
+    //     }
+    // });
+
+    // function addRootCanalLine(tooth) {
+    //     var bbox = new THREE.Box3().setFromObject(tooth);
+    //     var center = new THREE.Vector3();
+    //     bbox.getCenter(center);
+
+    //     var material = new THREE.LineBasicMaterial({ color: 0xff0000 });
+    //     var geometry = new THREE.BufferGeometry().setFromPoints([
+    //         new THREE.Vector3(center.x, bbox.min.y, center.z),
+    //         new THREE.Vector3(center.x, bbox.max.y, center.z)
+    //     ]);
+
+    //     var line = new THREE.Line(geometry, material);
+    //     line.name = `${tooth.name}_rootcanal`;
+    //     scene.add(line);
+    // }
+
+    // function addExtractionCross(tooth) {
+    //     var bbox = new THREE.Box3().setFromObject(tooth);
+    //     var center = new THREE.Vector3();
+    //     bbox.getCenter(center);
+
+    //     var cross1 = new THREE.Line(
+    //         new THREE.BufferGeometry().setFromPoints([
+    //             new THREE.Vector3(bbox.min.x, bbox.min.y, center.z),
+    //             new THREE.Vector3(bbox.max.x, bbox.max.y, center.z)
+    //         ]),
+    //         new THREE.LineBasicMaterial({ color: 0xff0000 })
+    //     );
+
+    //     var cross2 = new THREE.Line(
+    //         new THREE.BufferGeometry().setFromPoints([
+    //             new THREE.Vector3(bbox.max.x, bbox.min.y, center.z),
+    //             new THREE.Vector3(bbox.min.x, bbox.max.y, center.z)
+    //         ]),
+    //         new THREE.LineBasicMaterial({ color: 0xff0000 })
+    //     );
+
+    //     cross1.name = `${tooth.name}_extract1`;
+    //     cross2.name = `${tooth.name}_extract2`;
+    //     scene.add(cross1);
+    //     scene.add(cross2);
+    // }
+
+    // let bridgeBuffer = [];
+
+    // function addToBridgeGroup(tooth) {
+    //     if (bridgeBuffer.includes(tooth)) return;
+
+    //     bridgeBuffer.push(tooth);
+
+    //     if (bridgeBuffer.length === 2) {
+    //         createBridge(bridgeBuffer[0], bridgeBuffer[1]);
+    //         bridgeBuffer = [];
+    //     }
+    // }
+
+    // function createBridge(tooth1, tooth2) {
+    //     var pos1 = new THREE.Box3().setFromObject(tooth1).getCenter(new THREE.Vector3());
+    //     var pos2 = new THREE.Box3().setFromObject(tooth2).getCenter(new THREE.Vector3());
+
+    //     var mid = new THREE.Vector3().addVectors(pos1, pos2).multiplyScalar(0.5);
+    //     var dir = new THREE.Vector3().subVectors(pos2, pos1);
+    //     var length = dir.length();
+
+    //     var geometry = new THREE.BoxGeometry(length, 0.05, 0.05);
+    //     var material = new THREE.MeshStandardMaterial({ color: 0xffa500, opacity: 0.6, transparent: true });
+
+    //     var bridge = new THREE.Mesh(geometry, material);
+    //     bridge.position.copy(mid);
+    //     bridge.lookAt(pos2);
+    //     bridge.rotateX(Math.PI / 2);
+    //     scene.add(bridge);
+    // }
+
+    // function updateLabel() {
+    //     if (lastSelectedTooth) {
+    //         var status = selectedTeeth[lastSelectedTooth.name];
+    //         label.innerText = `Selected: ${lastSelectedTooth.name} (${status})`;
+    //     }
+    // }
+
+
+    // window.Button = function Button(status) {
+    //     if (!lastSelectedTooth) {
+    //         alert("Please select a tooth first.");
+    //         return;
+    //     }
+
+    //     var name = lastSelectedTooth.name;
+    //     selectedTeeth[name] = status;
+
+    //     switch (status) {
+    //         case "Missing":
+    //             lastSelectedTooth.visible = false;
+    //             break;
+    //         case "Root Canal":
+    //             addRootCanalLine(lastSelectedTooth);
+    //             break;
+    //         case "Extraction":
+    //             addExtractionCross(lastSelectedTooth);
+    //             break;
+    //         case "Bridge":
+    //             addToBridgeGroup(lastSelectedTooth);
+    //             break;
+    //         default:
+    //             lastSelectedTooth.material.color.setHex(0xffffff);
+    //     }
+
+    //     updateLabel();
+    // };
+
+    // function animate() {
+    //     controls.update();
+    //     renderer.render(scene, camera);
+    //     requestAnimationFrame(animate);
+    // }
+
+    // animate();
+
+    // window.addEventListener('resize', () => {
+    //     var width = container.clientWidth;
+    //     var height = container.clientHeight;
+    //     camera.aspect = width / height;
+    //     camera.updateProjectionMatrix();
+    //     renderer.setSize(width, height);
+    // });
+    // var toothToGroupMap = {
+
+    //            "T1"  : [ "01" , "001"],
+    //            "T2"  : [ "02", "002" ],
+    //            "T3"  : [ "03" ,"003" ],
+    //            "T4"  : [ "04" , "004"],
+    //            "T5"  : [ "05", "005" ] ,
+    //            "T6"  : [ "06", "006" ],
+    //            "T7"  : [ "07", "007" ] ,
+    //            "T8"  : [ "08", "008" ],
+    //            "T9"  : [ "09", "009" ] ,
+    //            "T10" : [ "10", "010" ] ,
+    //            "T11" : [ "11", "011" ],
+    //            "T12" : [ "12", "012" ],
+    //            "T13" : [ "13", "013" ],
+    //            "T14" : [ "14", "014" ] ,
+    //            "T15" : [ "15", "015" ] ,
+    //            "T16" : [ "16", "016" ],
+    //            "T17" : [ "17", "017" ],
+    //            "T18" : [ "18", "018" ] ,
+    //            "T19" : [ "19", "019" ],
+    //            "T20" : [ "20", "020" ],
+    //            "T21" : [ "21", "021" ],
+    //            "T22" : [ "22", "022" ],
+    //            "T23" : [ "23", "023" ] ,
+    //            "T24" : [ "24", "024" ],
+    //            "T25" : [ "25", "025" ],
+    //            "T26" : [ "26", "026" ],
+    //            "T27" : [ "27", "027" ],
+    //            "T28" : [ "28", "028" ],
+    //            "T29" : [ "29", "029" ] ,
+    //            "T30" : [ "30", "030" ],
+    //            "T31" : [ "31", "031" ] ,
+    //            "T32" : [ "32", "032" ]
+
+    //           };
+
+    //          element.addEventListener('click', () => {
+    //                 var toothNum = element.textContent.trim();
+
+    //                 if (selectedTeeth.has(toothNum)) {
+    //                 selectedTeeth.delete(toothNum);
+    //                 removeHighlight(toothNum);
+    //                 } else {
+    //                 selectedTeeth.add(toothNum);
+    //                 drawHighlight(toothNum, element);
+    //                 }
+
+    //                 console.log('Selected numbers:', Array.from(selectedTeeth));
+    //                 });
+    //                 });
+
+    //                 function removeHighlight(toothNum) {
+    //                 var highlight = highlightLayer.querySelector(`[data-number="${toothNum}"]`);
+    //                 if (highlight) {
+    //                 highlight.remove();
+    //                 }
+    //                 }
+
+    //                 function clearSelections() {
+    //                 selectedTeeth.clear();
+    //                 document.querySelectorAll('#labelt[data-number]').forEach(el => {
+    //                 el.remove();
+    //                 });
+    //                 }
+
+    //                 function RootCanal(toothNumbers) {
+
+    //                 toothNumbers.split(',').forEach(x => {
+    //                 var groupId = toothToGroupMap[x];
+    //                 var groupElement = document.getElementById(groupId);
+    //                 if (groupElement) addRootCanalLine(groupElement, x);
+    //                 });
+    //                 }
+
+    //                 function Missing(toothNumbers){
+
+    //                 var toothArrays = toothNumbers.split(',');
+
+    //                 toothArrays.forEach(x => {
+    //                 var groupId1 = toothToGroupMap[x];
+    //                 var groupElement1 = document.getElementById(groupId1);
+    //                 groupElement1.style.display = "none";
+    //                 });
+    //                 }
+
+    //                 function NotMissing(toothNumbers){
+
+    //                 var toothArrays = toothNumbers.split(',');
+
+    //                 toothArrays.forEach(x => {
+    //                 var groupId1 = toothToGroupMap[x];
+    //                 var groupElement1 = document.getElementById(groupId1);
+    //                 groupElement1.style.display = "block";
+    //                 });
+    //                 }
+
+    //                 function Extraction(toothNumbers){
+
+    //                 var toothArrays = toothNumbers.split(',');
+
+    //                 toothArrays.forEach(x => {
+    //                 var groupId1 = toothToGroupMap[x];
+    //                 var groupElement1 = document.getElementById(groupId1);
+    //                 addExtractionCross(groupElement1, x);
+    //                 });
+    //                 }
+
+    //                 function Bridge(toothNumbers) {
+    //                 toothNumbers.split(',').forEach(x => {
+    //                 var groupId = toothToGroupMap[x];
+    //                 var groupElement = document.getElementById(groupId);
+    //                 if (groupElement) addBridgeOverlay(groupElement, x);
+    //                 });
+    //                 }
+
+
+
+</script>

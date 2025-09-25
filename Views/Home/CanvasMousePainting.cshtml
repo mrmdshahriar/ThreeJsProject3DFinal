@@ -1,0 +1,50 @@
+﻿
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>CanvasMousePainting</title>
+</head>
+<body>
+    <div>
+        <h1>Canvas Painting</h1>
+        <canvas id="myCanvas" width="400" height="250" style="background-color:lightblue"></canvas>
+
+        <script>
+            debugger;
+            const canvas = document.getElementById('myCanvas');
+            const ctx = canvas.getContext('2d');
+
+            let drawing = false;
+
+            // Event listeners for mouse interactions
+            canvas.addEventListener('mousedown', (event) => {
+                drawing = true;
+                ctx.beginPath();
+                ctx.moveTo(event.offsetX, event.offsetY);
+            });
+
+            canvas.addEventListener('mousemove', (event) => {
+                if (drawing) {
+                    ctx.lineTo(event.offsetX, event.offsetY);
+                    ctx.stroke();
+                }
+            });
+
+            canvas.addEventListener('mouseup', () => {
+                drawing = false;
+            });
+
+            canvas.addEventListener('mouseout', () => {
+                drawing = false;
+            });
+
+        </script>
+    </div>
+</body>
+</html>

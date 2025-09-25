@@ -1,0 +1,122 @@
+﻿
+@{
+    ViewBag.Title = "PositionDetect";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>PositionDetect</h2>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/postprocessing/OutlinePass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/shaders/UnpackDepthRGBAShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/shaders/SMAAShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/postprocessing/SMAAPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/exporters/GLTFExporter.js"></script>
+
+
+<div id="three-container" style="width:100%; height:400px;"></div>
+
+@*<div id="info"></div> *@
+
+<script>
+    //var scene = new THREE.Scene();
+    //scene.background = new THREE.Color('lightblue');
+
+    //var container = document.getElementById('three-container');
+    //var label = document.getElementById('label');
+
+    //var camera = new THREE.PerspectiveCamera(60, container.clientWidth/container.clientHeight, 0.1, 1000);
+    //camera.position.set(0, 0, 1);
+    ////camera.position.z = 5;
+
+    //var renderer = new THREE.WebGLRenderer({ antialias: true });
+    //renderer.setSize(container.clientWidth, container.clientHeight);
+
+    //renderer.shadowMap.enabled = true;
+    //renderer.shadowMap.type = THREE.PCFSoftShadowMap; // default THREE.PCFShadowMap
+
+    //container.appendChild(renderer.domElement);
+
+    //var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    //controls.enableDamping = true;
+    ////controls.autoRotate = true;
+    ////controls.autoRotateSpeed = 1.5;
+
+    //var light3 = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.5);
+    //scene.add(light3);
+
+    //var geometry = new THREE.BoxGeometry(1, 1, 1);
+
+    //const materials = [
+    //    new THREE.MeshBasicMaterial({ color: 0xf0f0f0 }), // right (+X)
+    //    new THREE.MeshBasicMaterial({ color: 0xf0f0f0 }), // left (–X)
+    //    new THREE.MeshBasicMaterial({ color: 0xf0f0f0 }), // top (+Y)
+    //    new THREE.MeshBasicMaterial({ color: 0xf0f0f0 }), // bottom (–Y)
+    //    /*new THREE.MeshBasicMaterial({ map: texture }), // ✅ front (+Z)*/
+    //    new THREE.MeshBasicMaterial({ color: 0xf0f0f0 }),
+    //    new THREE.MeshBasicMaterial({ color: 0xf0f0f0 }), // back (–Z)
+    //];
+
+    ////var loader1 = new THREE.TextureLoader();
+    ////var texture1 = loader1.load('/fbimage.jpg');
+    ////var material = new THREE.MeshStandardMaterial({ color: 'blue', map: texture1 });
+
+
+    ///*var material = new THREE.MeshStandardMaterial({ color: 'blue', map: texture});*/
+    ///*    var mesh1 = new THREE.Mesh(geometry, material);*/
+
+    //var mesh1 = new THREE.Mesh(geometry, materials);
+
+
+    //function animate() {
+    //    controls.update();
+    //    //texture.needsUpdate = true;
+    //    renderer.render(scene, camera);
+    //    requestAnimationFrame(animate);
+    //}
+
+    //animate();
+
+
+
+
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // Sphere
+    const geometry = new THREE.SphereGeometry(1, 32, 32);
+    const material = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+    const sphere = new THREE.Mesh(geometry, material);
+    scene.add(sphere);
+
+    // Light
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(2, 2, 2);
+    scene.add(light);
+
+    // Camera position
+    camera.position.z = 5;
+
+    // Render loop
+    function animate() {
+        requestAnimationFrame(animate);
+        sphere.rotation.y += 0.01;
+        renderer.render(scene, camera);
+    }
+    animate();
+
+
+</script>
+
+

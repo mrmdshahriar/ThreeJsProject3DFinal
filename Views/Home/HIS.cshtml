@@ -1,0 +1,243 @@
+﻿
+
+<div class="content">
+
+    <button onclick="Button('Missing')">Missing</button>
+    <button onclick="Button('Extraction')">Extraction</button>
+    <button onclick="Button('Root Canal')">Root Canal</button>
+    <button onclick="Button('Bridge')">Bridge</button>
+    <button id="label"></button>
+    <div id="three-container" style="width:100%; height:600px;"></div>
+</div>
+
+<style>
+    /*  #label {
+         position: absolute;
+         top: 10px;
+         left: 10px;
+         color: black;
+         background-color: rgba(255, 255, 255, 0.8);
+         padding: 5px 10px;
+         border-radius: 5px;
+         font-size: 18px;
+         z-index: 1;
+     } */
+
+    #three-container {
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .content {
+        position: relative;
+    }
+
+    button {
+        margin: 5px;
+        padding: 10px 20px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+</style>
+
+
+<script type="module">
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#717070');
+
+    scene.fog = new THREE.FogExp2(0xffffff, 0.01);
+
+    const container = document.getElementById('three-container');
+    const label = document.getElementById('label');
+
+    const camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+    camera.position.set(0, 0, 3);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    const light = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
+    scene.add(light);
+
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+    directionalLight.position.set(5, 10, 7.5);
+    scene.add(directionalLight);
+
+    const loader = new THREE.GLTFLoader();
+
+    let lastSelectedTooth = null;
+    const selectedTeeth = {};
+    let bridgeBuffer = [];
+
+    const toothToGroupMap = {
+        "T1": ["01", "001"], "T2": ["02", "002"], "T3": ["03", "003"], "T4": ["04", "004"],
+        "T5": ["05", "005"], "T6": ["06", "006"], "T7": ["07", "007"], "T8": ["08", "008"],
+        "T9": ["09", "009"], "T10": ["10", "010"], "T11": ["11", "011"], "T12": ["12", "012"],
+        "T13": ["13", "013"], "T14": ["14", "014"], "T15": ["15", "015"], "T16": ["16", "016"],
+        "T17": ["17", "017"], "T18": ["18", "018"], "T19": ["19", "019"], "T20": ["20", "020"],
+        "T21": ["21", "021"], "T22": ["22", "022"], "T23": ["23", "023"], "T24": ["24", "024"],
+        "T25": ["25", "025"], "T26": ["26", "026"], "T27": ["27", "027"], "T28": ["28", "028"],
+        "T29": ["29", "029"], "T30": ["30", "030"], "T31": ["31", "031"], "T32": ["32", "032"]
+    };
+
+    loader.load('/Teeth.glb', (gltf) => {
+        gltf.scene.traverse((child) => {
+
+            console.log(child);
+
+            if (child.isMesh) {
+                if (!child.name || child.name === "") {
+                    child.name = "Tooth_" + child.id;        
+                }
+                child.material = new THREE.MeshStandardMaterial({ color: '#ff00ff' });
+            }
+        });
+        gltf.scene.rotation.y = Math.PI;
+        scene.add(gltf.scene);
+    });
+
+    container.addEventListener('click', (event) => {
+        const rect = container.getBoundingClientRect();
+        mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(scene.children, true);
+        if (intersects.length > 0) {
+            const selected = intersects[0].object;
+            lastSelectedTooth = selected;
+            label.innerText = `Selected: ${selected.name}`;
+        }
+    });
+
+    function updateLabel() {
+        if (lastSelectedTooth) {
+            const status = selectedTeeth[lastSelectedTooth.name];
+            label.innerText = `Selected: ${lastSelectedTooth.name} (${status})`;
+        }
+    }
+
+    function addRootCanalLine(tooth) {
+        const bbox = new THREE.Box3().setFromObject(tooth);
+        const center = new THREE.Vector3();
+        bbox.getCenter(center);
+        const material = new THREE.LineBasicMaterial({ color: 0xff0000 });
+        const geometry = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(center.x, bbox.min.y, center.z),
+            new THREE.Vector3(center.x, bbox.max.y, center.z)
+        ]);
+        const line = new THREE.Line(geometry, material);
+        line.name = `${tooth.name}_rootcanal`;
+        scene.add(line);
+    }
+
+    function addExtractionCross(tooth) {
+        debugger;
+
+        var obj = scene.getObjectByName("016");
+
+        var ddt = obj.position;
+
+        scene.remove(obj);
+
+        const bbox = new THREE.Box3().setFromObject(tooth);
+        const center = new THREE.Vector3();
+        bbox.getCenter(center);
+        const cross1 = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3((bbox.min.x), (bbox.min.y), (center.z) + 0.19),
+                new THREE.Vector3((bbox.max.x), (bbox.max.y), (center.z) + 0.19)
+            ]),
+            new THREE.LineBasicMaterial({ color: 0xff0000 })
+        );
+        const cross2 = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3((bbox.max.x), (bbox.min.y), (center.z) + 0.19),
+                new THREE.Vector3((bbox.min.x), (bbox.max.y), (center.z) + 0.19)
+            ]),
+            new THREE.LineBasicMaterial({ color: 0xff0000 })
+        );
+        cross1.name = `${tooth.name}_extract1`;
+        cross2.name = `${tooth.name}_extract2`;
+        scene.add(cross1);
+        scene.add(cross2);
+    }
+
+    function addToBridgeGroup(tooth) {
+        if (bridgeBuffer.includes(tooth)) return;
+        bridgeBuffer.push(tooth);
+        if (bridgeBuffer.length === 2) {
+            createBridge(bridgeBuffer[0], bridgeBuffer[1]);
+            bridgeBuffer = [];
+        }
+    }
+
+    function createBridge(tooth1, tooth2) {
+        const pos1 = new THREE.Box3().setFromObject(tooth1).getCenter(new THREE.Vector3());
+        const pos2 = new THREE.Box3().setFromObject(tooth2).getCenter(new THREE.Vector3());
+        const mid = new THREE.Vector3().addVectors(pos1, pos2).multiplyScalar(0.5);
+        const dir = new THREE.Vector3().subVectors(pos2, pos1);
+        const length = dir.length();
+        const geometry = new THREE.BoxGeometry(length, 0.05, 0.05);
+        const material = new THREE.MeshStandardMaterial({ color: 0xffa500, transparent: true, opacity: 0.6 });
+        const bridge = new THREE.Mesh(geometry, material);
+        bridge.position.copy(mid);
+        bridge.lookAt(pos2);
+        bridge.rotateX(Math.PI / 2);
+        scene.add(bridge);
+    }
+
+    window.Button = function Button(status) {
+        if (!lastSelectedTooth) {
+            alert("Please select a tooth first.");
+            return;
+        }
+
+        const name = lastSelectedTooth.name;
+        selectedTeeth[name] = status;
+
+        switch (status) {
+            case "Missing":
+                lastSelectedTooth.visible = false;
+                break;
+            case "Root Canal":
+                addRootCanalLine(lastSelectedTooth);
+                break;
+            case "Extraction":
+                addExtractionCross(lastSelectedTooth);
+                break;
+            case "Bridge":
+                addToBridgeGroup(lastSelectedTooth);
+                break;
+        }
+
+        updateLabel();
+    };
+
+    function animate() {
+        controls.update();
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+    });
+
+
+</script>

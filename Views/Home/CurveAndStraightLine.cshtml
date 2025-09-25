@@ -1,0 +1,384 @@
+﻿
+@{
+    ViewBag.Title = "CurveAndStraightLine";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<script src="~/Scripts/js/three@0.147.0-build-three.min.js"></script>
+<script src="~/Scripts/js/three@0.147.0-examples-js-controls-OrbitControls.js"></script>
+<script src="~/Scripts/js/three@0.147.0-examples-js-exporters-GLTFExporter.js"></script>
+<script src="~/Scripts/js/three@0.147.0-examples-js-loaders-GLTFLoader.js"></script>
+
+<h2>Curve And Straight Line</h2>
+
+<script>
+
+    //const scene = new THREE.Scene();
+    //const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    //const renderer = new THREE.WebGLRenderer();
+    //renderer.setSize(window.innerWidth, window.innerHeight);
+    //document.body.appendChild(renderer.domElement);
+
+    //// ---------------- LINE (lerpVectors) ----------------
+    //const start = new THREE.Vector3(-3, -2, 0);
+    //const end = new THREE.Vector3(3, -2, 0);
+
+    //// Visualize line
+    //const lineGeometry = new THREE.BufferGeometry().setFromPoints([start, end]);
+    //const line = new THREE.Line(lineGeometry, new THREE.LineBasicMaterial({ color: 0x00ff00 }));
+    //scene.add(line);
+
+    //// Sphere moving along line
+    //const sphereLine = new THREE.Mesh(
+    //    new THREE.SphereGeometry(0.15, 16, 16),
+    //    new THREE.MeshBasicMaterial({ color: 0xff0000 })
+    //);
+    //scene.add(sphereLine);
+
+    //// ---------------- CURVE (getPointAt) ----------------
+    //const curve = new THREE.QuadraticBezierCurve3(
+    //    new THREE.Vector3(-3, 2, 0),   // start
+    //    new THREE.Vector3(0, 5, 0),    // control
+    //    new THREE.Vector3(3, 2, 0)     // end
+    //);
+
+    //// Visualize curve
+    //const curvePoints = curve.getPoints(50);
+    //const curveGeometry = new THREE.BufferGeometry().setFromPoints(curvePoints);
+    //const curveLine = new THREE.Line(curveGeometry, new THREE.LineBasicMaterial({ color: 0x0000ff }));
+    //scene.add(curveLine);
+
+    //// Sphere moving along curve
+    //const sphereCurve = new THREE.Mesh(
+    //    new THREE.SphereGeometry(0.15, 16, 16),
+    //    new THREE.MeshBasicMaterial({ color: 0x0000ff })
+    //);
+    //scene.add(sphereCurve);
+
+    //// ---------------- ANIMATION ----------------
+    //let t = 0;
+    //function animate() {
+    //    requestAnimationFrame(animate);
+    //    t += 0.003;
+    //    if (t > 1) t = 0;
+
+    //    // Move along line using lerpVectors
+    //    sphereLine.position.lerpVectors(start, end, t);
+
+    //    // Move along curve using getPointAt
+    //    sphereCurve.position.copy(curve.getPointAt(t));
+
+    //    renderer.render(scene, camera);
+    //}
+    //animate();
+
+    //camera.position.z = 10;
+
+
+
+    //-----------------------THIS ONE IS GOOD------------------------
+
+
+
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    var renderer = new THREE.WebGLRenderer();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    var ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    var directionalLight = new THREE.DirectionalLight(0xffffff, 0.56);
+    directionalLight.position.set(0, 0, 10);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);
+
+    var directionalLight = new THREE.DirectionalLight(0xffffff, 0.56);
+    directionalLight.position.set(0, 0, -10);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);	
+
+    const sphereGeometry11 = new THREE.SphereGeometry(0.3, 64, 64);
+    const sphereMaterial11 = new THREE.MeshNormalMaterial();
+    const sphere = new THREE.Mesh(sphereGeometry11, sphereMaterial11);
+    scene.add(sphere);
+
+
+    //----------------------------------------------------------------
+
+    //var sphereGeometry = new THREE.SphereGeometry(1, 64, 64); // smooth enough
+
+    //var colors = [];
+
+    //var color = new THREE.Color();
+
+
+    //for (var i = 0; i < sphereGeometry.attributes.position.count; i++) {
+
+    //    var x = sphereGeometry.attributes.position.getX(i);
+    //    var y = sphereGeometry.attributes.position.getY(i);
+
+    //    if (y >= 0 && x >= 0) {
+
+    //        color.set(0xff0000); // Red (Top-Right)
+
+    //    } else if (y >= 0 && x < 0) {
+
+    //        color.set(0x00ff00); // Green (Top-Left)
+
+    //    } else if (y < 0 && x >= 0) {
+
+    //        color.set(0x0000ff); // Blue (Bottom-Right)
+
+    //    } else {
+
+    //        color.set(0xffff00); // Yellow (Bottom-Left)
+    //    }
+
+    //    colors.push(color.r, color.g, color.b);
+    //}
+
+    //sphereGeometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+
+    //var spherematerial = new THREE.MeshStandardMaterial({
+
+    //    vertexColors: true,
+    //});
+
+    //var sphere2 = new THREE.Mesh(sphereGeometry, spherematerial);
+
+    //scene.add(sphere2);
+
+    //---------------------------------------------------
+
+
+    const geometry64 = new THREE.SphereGeometry(1, 64, 64); // smooth enough
+    const color = new THREE.Color();
+    const colors = [];
+
+    for (let i = 0; i < geometry64.attributes.position.count; i++) {
+        const x = geometry64.attributes.position.getX(i);
+        const y = geometry64.attributes.position.getY(i);
+
+        // Decide quadrant based on X and Y
+        if (y >= 0 && x >= 0) {
+            color.set(0xff0000); // Red (Top-Right)
+        } else if (y >= 0 && x < 0) {
+            color.set(0x00ff00); // Green (Top-Left)
+        } else if (y < 0 && x >= 0) {
+            color.set(0x0000ff); // Blue (Bottom-Right)
+        } else {
+            color.set(0xffff00); // Yellow (Bottom-Left)
+        }
+
+        colors.push(color.r, color.g, color.b);
+    }
+
+    geometry64.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+
+    const material64 = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.2,
+        metalness: 0.2
+    });
+
+    const sphere3 = new THREE.Mesh(geometry64, material64);
+
+    scene.add(sphere3);
+
+
+
+    //--------------------------------------
+
+
+    // Define a CatmullRom curve (smooth spline path)
+    const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-3, 0, 0),
+        new THREE.Vector3(-1, 2, 0),
+        new THREE.Vector3(1, -2, 0),
+        new THREE.Vector3(3, 0, 0)
+    ]);
+
+    // Visualize curve
+    const points = curve.getPoints(100);
+    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: 0x00ff00 }));
+    scene.add(line);
+
+    camera.position.z = 6;
+
+    // Animation
+    var t = 0;
+    var direction = 1;
+
+
+    function animate() {
+        requestAnimationFrame(animate);
+
+        //t += 0.002;
+        //if (t > 1) t = 0;
+
+        t += 0.003 * direction;
+
+        if (t > 1) {
+            direction = -1;
+        }
+        else if (t < 0) {
+            direction = 1;
+        }
+
+        var position = curve.getPointAt(t);
+
+        sphere3.position.copy(position);
+
+
+        var tangent = curve.getTangentAt(t).normalize();
+
+        var axis = new THREE.Vector3();
+
+        var up = new THREE.Vector3(0, 1, 0); // default "up" direction
+
+        axis.crossVectors(up, tangent).normalize(); // axis of rotation
+
+        var radians = Math.acos(up.dot(tangent)); // angle between up and tangent
+
+        sphere3.quaternion.setFromAxisAngle(axis, radians);
+
+        controls.update();
+
+        renderer.render(scene, camera);
+    }
+    animate();
+
+
+    //-------------------------------------------------------------
+
+
+
+    //const scene = new THREE.Scene();
+    //const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    //const renderer = new THREE.WebGLRenderer();
+    //renderer.setSize(window.innerWidth, window.innerHeight);
+    //document.body.appendChild(renderer.domElement);
+
+    //// Sphere
+    //const sphereGeometry = new THREE.SphereGeometry(0.2, 32, 32);
+    //const sphereMaterial = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+    //const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+    //scene.add(sphere);
+
+    //// Define a Bezier curve (start, control, end)
+    //const curve = new THREE.QuadraticBezierCurve3(
+    //    new THREE.Vector3(-2, 0, 0),   // Start
+    //    new THREE.Vector3(0, 3, 0),    // Control point
+    //    new THREE.Vector3(2, 0, 0)     // End
+    //);
+
+    //// Show curve as a line
+    //const points = curve.getPoints(50);
+    //const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    //const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: 0x00ff00 }));
+    //scene.add(line);
+
+    //camera.position.z = 6;
+
+    //// Animation
+    //let t = 0;
+    //function animate() {
+    //    requestAnimationFrame(animate);
+
+    //    // Move along curve
+    //    t += 0.005;
+    //    if (t > 1) t = 0;   // loop
+
+    //    const position = curve.getPointAt(t);
+    //    sphere.position.copy(position);
+
+    //    renderer.render(scene, camera);
+    //}
+    //animate();
+
+
+    ////------------------------Back And Forth------------------------------
+
+    //const scene = new THREE.Scene();
+    //const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    //const renderer = new THREE.WebGLRenderer();
+    //renderer.setSize(window.innerWidth, window.innerHeight);
+    //document.body.appendChild(renderer.domElement);
+
+
+    ////const curve = new THREE.CatmullRomCurve3([
+    ////    new THREE.Vector3(-1, 1, 2),
+    ////    new THREE.Vector3(-2, -1, 1),
+    ////    new THREE.Vector3(2, 1, 0),
+    ////    new THREE.Vector3(-3, -1, 0),
+    ////    new THREE.Vector3(-2, 2, -1),
+    ////    new THREE.Vector3(-3, -1, 0),
+    ////    new THREE.Vector3(-2, 5, -1),
+    ////]);
+    ////const points11 = curve.getPoints(50);
+    ////const geometry11 = new THREE.BufferGeometry().setFromPoints(points11);
+    ////const material11 = new THREE.LineBasicMaterial({ color: 0xff00ff });
+    ////const curveObject = new THREE.Line(geometry11, material11);
+    ////scene.add(curveObject);
+
+    //const sphereGeometry = new THREE.SphereGeometry(0.2, 32, 32);
+    //const sphereMaterial = new THREE.MeshBasicMaterial({ color: 0xffacff});
+    //const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+    //scene.add(sphere);
+
+    //const start = new THREE.Vector3(-2, 0, 0);
+    //const end = new THREE.Vector3(2, 0, 0);
+
+    //const points = [start, end];
+
+    //const geometry = new THREE.BufferGeometry().setFromPoints(points);
+
+    //const material = new THREE.LineBasicMaterial({ color: 0x00ff00 });
+
+    //const line = new THREE.Line(geometry, material);
+
+    //scene.add(line);
+
+
+    //let t = 0;   // progress between 0 → 1
+
+    //let direction = 1;
+
+    //function animate() {
+    //    requestAnimationFrame(animate);
+
+    //    //t += 0.005;
+
+    //    //if (t > 1) t = 0;
+
+    //    //sphere.position.lerpVectors(start, end, t);
+
+
+    //    t += 0.005 * direction;
+
+    //    if (t > 1) {
+
+    //        direction = -1;
+    //    }
+    //    else if (t < 0) {
+
+    //        direction = 1;
+    //    }
+        
+    //    sphere.position.lerpVectors(start, end, t);
+
+    //    renderer.render(scene, camera);
+    //}
+    //animate();
+
+    //camera.position.z = 5;
+
+</script>
+
+

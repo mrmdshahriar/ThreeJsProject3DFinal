@@ -1,0 +1,383 @@
+﻿
+@{
+    ViewBag.Title = "ChessBoard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>ChessBoard</h2>
+
+
+<script src="/Scripts/js/three@0.147.0-build-three.min.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-controls-OrbitControls.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-exporters-GLTFExporter.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-loaders-GLTFLoader.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-EffectComposer.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-OutlinePass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-RenderPass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-ShaderPass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-shaders-CopyShader.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/TransformControls.js"></script>
+
+
+<div id="renderer" style="width:100%;height:800px;border:5px solid red">
+</div>
+
+<script>
+
+    var container = document.querySelector("#renderer");
+
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0c9cc2');
+
+    var camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+    camera.position.set(0, 0, 2.7);
+
+    var renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+
+    container.appendChild(renderer.domElement);
+
+    var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    var composer = new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene, camera));
+
+    var outlinePass = new THREE.OutlinePass(new THREE.Vector2(container.clientWidth, container.clientHeight), scene, camera);
+    outlinePass.edgeStrength = 3;
+    outlinePass.edgeGlow = 2;
+    outlinePass.edgeThickness = 2;
+    outlinePass.visibleEdgeColor.set(0xff0000);
+    outlinePass.hiddenEdgeColor.set(0xffff00);
+
+    composer.addPass(outlinePass);
+
+    var ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    var directionalLight = new THREE.DirectionalLight(0xffffff, 0.56);
+    directionalLight.position.set(0, 0, 10);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);
+
+    var directionalLight = new THREE.DirectionalLight(0xffffff, 0.56);
+    directionalLight.position.set(0, 0, -10);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);
+
+
+    //-----------------------All Meshes--------------------------------------------
+
+
+    const geometry = new THREE.RingGeometry(2, 1, 50, 5, 0.5 * Math.PI, 1.5 * Math.PI);
+
+    const material = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        wireframe: true,
+        side: THREE.DoubleSide
+    });    var ring = new THREE.Mesh(geometry, material);
+
+    //scene.add(ring);
+
+
+    const haloGeo = new THREE.RingGeometry(2, 2.1, 64);
+    const haloMat = new THREE.MeshBasicMaterial({
+        color: 'yellow',
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.6
+    });
+    const halo = new THREE.Mesh(haloGeo, haloMat);
+    halo.rotation.x = -Math.PI / 2;
+    //scene.add(halo);
+
+
+    const textureLoader = new THREE.TextureLoader();
+    const texture = textureLoader.load('/py.png');
+
+
+    const geometry65 = new THREE.RingGeometry(0, 4, 30, 30, 1.2 * Math.PI, 1.5 * Math.PI);
+
+    const material65 = new THREE.MeshStandardMaterial({
+        map: texture,
+        side: THREE.DoubleSide
+    });
+
+    const ring65 = new THREE.Mesh(geometry65, material65);
+    ring65.rotation.x = -Math.PI / 2; // lay flat like a disc
+
+    ring65.position.set(0, 1, 0);
+    //scene.add(ring65);
+
+
+
+    const texture25 = new THREE.TextureLoader().load("/earth.jpg");
+
+    /*    const geometry25 = new THREE.SphereGeometry(1, 64, 64, 1.5 * Math.PI, Math.PI/2, 0, Math.PI);*/
+
+
+    const geometry25 = new THREE.SphereGeometry(1, 64, 64, 0 * Math.PI, Math.PI, 0, Math.PI);
+
+    /*const material25 = new THREE.MeshBasicMaterial({ map: texture25, side: THREE.FrontSide });*/
+
+
+
+
+    //const frontMaterial = new THREE.MeshPhongMaterial({
+    //    map: texture25,
+    //    side: THREE.FrontSide // outside
+    //});
+
+    const frontMaterial = new THREE.MeshPhongMaterial({
+        color: 0xff00ff,
+        side: THREE.FrontSide // outside
+    });
+
+    const backMaterial = new THREE.MeshPhongMaterial({
+        color: 0xff0000,
+        side: THREE.BackSide // inside
+    });
+
+        const earth = new THREE.Mesh(geometry25, [frontMaterial, backMaterial]);
+
+    //const earth = new THREE.Mesh(geometry25, frontMaterial);
+    //scene.add(earth);
+
+    //earth.position.set(0, 0, 0);
+
+
+    const frontMaterial12 = new THREE.MeshPhongMaterial({ color: 0x00ff00, side: THREE.DoubleSide, wireframe:true });
+
+    const frontMaterial1 = new THREE.MeshPhongMaterial({ color: 0x00ff00, side: THREE.FrontSide });
+    const backMaterial1 = new THREE.MeshPhongMaterial({ color: 0xff0000, side: THREE.BackSide });
+
+    // Combine front & back materials
+    const geometry11 = new THREE.SphereGeometry(1, 32, 32, 1.0 * Math.PI, -1.8 * Math.PI);
+
+    //const sphere11 = new THREE.Mesh(geometry11, [frontMaterial1, backMaterial1]);
+
+    const sphere11 = new THREE.Mesh(geometry11, frontMaterial12);
+    scene.add(sphere11);
+
+
+    //const geometry = new THREE.BoxGeometry(1, 1, 1);
+
+    //const colors = [];
+    //for (let i = 0; i < geometry.attributes.position.count; i++) {
+    //    colors.push(1, 1, 1);
+    //}
+    //geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+    //const material = new THREE.MeshBasicMaterial({
+    //    vertexColors: true
+    //});
+
+    //const cube = new THREE.Mesh(geometry, material);
+    //scene.add(cube);
+
+
+    //const geometry2 = new THREE.BoxGeometry(1, 1, 1);
+
+    //const colors2 = [];
+    //for (let i = 0; i < geometry2.attributes.position.count; i++) {
+    //    colors2.push(1, 1, 1);
+    //}
+    //geometry2.setAttribute('color', new THREE.Float32BufferAttribute(colors2, 3));
+
+    //const material2 = new THREE.MeshBasicMaterial({
+    //    vertexColors: true
+    //});
+
+    //const cube2 = new THREE.Mesh(geometry2, material2);
+    //cube2.position.set(1, 1, 1);
+    //scene.add(cube2);
+
+
+    //const geometry3 = new THREE.BoxGeometry(1, 1, 1);
+
+    //const colors3 = [];
+    //for (let i = 0; i < geometry3.attributes.position.count; i++) {
+    //    colors3.push(1, 1, 1);
+    //}
+    //geometry3.setAttribute('color', new THREE.Float32BufferAttribute(colors3, 3));
+
+    //const material3 = new THREE.MeshBasicMaterial({
+    //    vertexColors: true
+    //});
+
+    //const cube3 = new THREE.Mesh(geometry3, material3);
+    //cube3.position.set(2, 2, 2);
+    //scene.add(cube3);
+
+
+    var board = new THREE.Group();
+
+    var tileSize = 1;
+
+    for (let x = 0; x < 8; x++) {
+
+        for (let z = 0; z < 8; z++) {
+
+            const color = (x + z) % 2 === 0 ? 0xffffff : 0xff0000; // alternate colors
+
+            const geometry = new THREE.PlaneGeometry(tileSize, tileSize);
+
+            const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+
+            const square = new THREE.Mesh(geometry, material);
+
+            square.rotation.x = Math.PI / 2; // make flat on XZ plane
+            square.position.set(x, 0, z); // center board at (0,0,0)
+            board.add(square);
+        }
+    }
+
+    board.rotation.x = -Math.PI / 3;
+    board.position.set(-5, -5, -1);
+
+    //scene.add(board);
+
+    const geometry99 = new THREE.PlaneGeometry(10, 10, 20, 20); // plane with many vertices
+    const posAttr = geometry99.attributes.position;
+
+    for (let i = 0; i < posAttr.count; i++) {
+        let x = posAttr.getX(i);
+        let y = posAttr.getY(i);
+        let z = Math.sin(x * 0.5) + Math.cos(y * 0.5); // wave effect
+
+        posAttr.setZ(i, z);
+    }
+
+    posAttr.needsUpdate = true;
+
+    const material99 = new THREE.MeshBasicMaterial({ color: 'green', side: THREE.DoubleSide });
+
+    const wave = new THREE.Mesh(geometry99, material99);
+
+    wave.position.set(2, 3, -3);
+
+    //scene.add(wave);
+
+
+    const geometry34 = new THREE.BoxGeometry(1, 1, 1);
+    const material34 = new THREE.MeshStandardMaterial({ color: 0x0077ff });
+    const cube34 = new THREE.Mesh(geometry34, material34);
+    //scene.add(cube34);
+
+
+    const transformControls = new THREE.TransformControls(camera, renderer.domElement);
+    transformControls.attach(cube34);
+    transformControls.setMode("scale"); // scale mode
+    //scene.add(transformControls);
+
+    // Prevent conflict between Orbit and Transform controls
+    transformControls.addEventListener("dragging-changed", function (event) {
+        orbit.enabled = !event.value;
+    });
+
+
+
+
+    //---------------------Raycaster------------------------------------------
+
+    var raycaster = new THREE.Raycaster();
+    var mouse = new THREE.Vector2();
+
+    function onMouseClick(event) {
+
+        var rect = container.getBoundingClientRect();
+
+        mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+
+        var intersects = raycaster.intersectObjects(scene.children);
+
+        if (intersects.length > 0) {
+
+            const intersect = intersects[0];
+
+            outlinePass.selectedObjects = [intersect.object];
+
+            colorVertices(intersect);
+        }
+        else {
+            outlinePass.selectedObjects = [];
+        }
+    }
+
+    //window.addEventListener('click', onMouseClick);
+
+    function colorVertices(intersect) {
+        const geometry = intersect.object.geometry;
+        const colorAttr = geometry.attributes.color;
+
+        const face = intersect.face;
+        const a = face.a;
+        const b = face.b;
+        const c = face.c;
+
+        const color = new THREE.Color(Math.random(), Math.random(), Math.random());
+
+        colorAttr.setXYZ(a, color.r, color.g, color.b);
+        colorAttr.setXYZ(b, color.r, color.g, color.b);
+        colorAttr.setXYZ(c, color.r, color.g, color.b);
+
+        colorAttr.needsUpdate = true;
+    }
+
+    //----------------------------Loader----------------------------------------
+
+    //const loader = new THREE.GLTFLoader();
+    //loader.load(
+    //    "https://threejs.org/examples/models/gltf/DamagedHelmet/glTF/DamagedHelmet.gltf",
+    //    function (gltf) {
+    //        model = gltf.scene;
+    //        scene.add(model);
+
+    //        gltf.scene.traverse(c => {
+
+    //            if (c.isMesh) {
+    //                c.material = new THREE.MeshStandardMaterial({ color: 'lightblue', roughness: 0.2 });
+    //                var canvas = document.createElement('canvas');
+    //                canvas.width = canvas.height = 500;
+    //                var ctx = canvas.getContext('2d');
+    //                ctx.fillStyle = 'white';
+    //                ctx.fillRect(0, 0, 500, 500);
+    //                c.material.map = new THREE.CanvasTexture(canvas);
+    //                c.userData.history = [];
+    //            }
+    //        });
+    //    },
+    //    undefined,
+    //    function (error) {
+    //        console.error("Error loading model:", error);
+    //    }
+    //);
+
+    //--------------------------------------------------------------------
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        composer.render();
+        //renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+        var w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+
+    animate();
+
+</script>
+
+
+
+

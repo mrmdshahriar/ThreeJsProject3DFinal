@@ -1,0 +1,250 @@
+﻿
+@{
+    ViewBag.Title = "VertexFaceColoring";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<script src="/Scripts/js/three@0.147.0-build-three.min.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-controls-OrbitControls.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-exporters-GLTFExporter.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-loaders-GLTFLoader.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-EffectComposer.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-OutlinePass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-RenderPass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-ShaderPass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-shaders-CopyShader.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/DragControls.js"></script>
+
+<h2>Vertex Face Coloring</h2>
+
+
+<div id="renderer" style="width:100%;height:800px;border:5px solid red">
+</div>
+
+<script>
+
+    var container = document.querySelector("#renderer");
+
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0c9cc2');
+
+    var camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+    camera.position.set(0, 0, 2.7);
+
+    var renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+
+    container.appendChild(renderer.domElement);
+
+    var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    var composer = new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene, camera));
+
+    var outlinePass = new THREE.OutlinePass(new THREE.Vector2(container.clientWidth, container.clientHeight), scene, camera);
+    outlinePass.edgeStrength = 3;
+    outlinePass.edgeGlow = 2;
+    outlinePass.edgeThickness = 2;
+    outlinePass.visibleEdgeColor.set(0xff0000);
+    outlinePass.hiddenEdgeColor.set(0xffff00);
+
+    composer.addPass(outlinePass);
+
+    var ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    var directionalLight = new THREE.DirectionalLight(0xffffff, 0.56);
+    directionalLight.position.set(0, 0, 10);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);
+
+    var directionalLight = new THREE.DirectionalLight(0xffffff, 0.56);
+    directionalLight.position.set(0, 0, -10);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);	
+				
+
+    //-------------------------------------------------------------------
+
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+
+    const colors = [];
+    for (let i = 0; i < geometry.attributes.position.count; i++) {
+        colors.push(1, 1, 1);
+    }
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+    const material = new THREE.MeshBasicMaterial({
+        vertexColors: true
+    });
+
+    const cube = new THREE.Mesh(geometry, material);
+    scene.add(cube);
+
+
+    const geometry2 = new THREE.BoxGeometry(1, 1, 1);
+
+    const colors2 = [];
+    for (let i = 0; i < geometry2.attributes.position.count; i++) {
+        colors2.push(1, 1, 1);
+    }
+    geometry2.setAttribute('color', new THREE.Float32BufferAttribute(colors2, 3));
+
+    const material2 = new THREE.MeshBasicMaterial({
+        vertexColors: true
+    });
+
+    const cube2 = new THREE.Mesh(geometry2, material2);
+    cube2.position.set(1, 1, 1);
+    scene.add(cube2);
+
+
+    const geometry3 = new THREE.BoxGeometry(1, 1, 1);
+
+    const colors3 = [];
+    for (let i = 0; i < geometry3.attributes.position.count; i++) {
+        colors3.push(1, 1, 1);
+    }
+    geometry3.setAttribute('color', new THREE.Float32BufferAttribute(colors3, 3));
+
+    const material3 = new THREE.MeshBasicMaterial({
+        vertexColors: true
+    });
+
+    const cube3 = new THREE.Mesh(geometry3, material3);
+    cube3.position.set(2, 2, 2);
+    scene.add(cube3);
+
+
+    //----------------------------Drag Controls--------------------------------------------
+
+    var dragControls = new THREE.DragControls([cube2], camera, renderer.domElement);
+
+    dragControls.addEventListener('dragstart', function (event) {
+        event.object.material.emissive.set(0x444444);
+    });
+
+    dragControls.addEventListener('dragend', function (event) {
+        event.object.material.emissive.set(0x000000);
+    });
+
+    //dragControls.addEventListener('drag', function (event) {
+    //    event.object.position.y = 0; // lock Y
+    //    //event.object.position.z = 0; // lock Z
+    //    //event.object.position.x = 0; // lock Z
+    //});
+
+    dragControls.addEventListener('drag', function (event) {
+        const obj = event.object;
+
+        // min/max limits
+        const minX = -2, maxX = 2;
+        const minZ = -2, maxZ = 2;
+
+        // clamp values
+        obj.position.x = Math.max(minX, Math.min(maxX, obj.position.x));
+        obj.position.z = Math.max(minZ, Math.min(maxZ, obj.position.z));
+
+        // lock Y so it stays on ground
+        obj.position.y = 0;
+    });
+
+    //---------------------Raycaster------------------------------------------
+
+    var raycaster = new THREE.Raycaster();
+    var mouse = new THREE.Vector2();
+
+    function onMouseClick(event) {
+
+        var rect = container.getBoundingClientRect();
+
+        mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+
+        var intersects = raycaster.intersectObjects(scene.children);
+
+        if (intersects.length > 0) {
+
+            const intersect = intersects[0];
+
+            outlinePass.selectedObjects = [intersect.object];
+
+            colorVertices(intersect);
+        }
+        else {
+            outlinePass.selectedObjects = [];
+        }
+    }
+
+    window.addEventListener('click', onMouseClick);
+
+    function colorVertices(intersect) {
+        const geometry = intersect.object.geometry;
+        const colorAttr = geometry.attributes.color;
+
+        const face = intersect.face;
+        const a = face.a;
+        const b = face.b;
+        const c = face.c;
+
+        const color = new THREE.Color(Math.random(), Math.random(), Math.random());
+
+        colorAttr.setXYZ(a, color.r, color.g, color.b);
+        colorAttr.setXYZ(b, color.r, color.g, color.b);
+        colorAttr.setXYZ(c, color.r, color.g, color.b);
+
+        colorAttr.needsUpdate = true;
+    }
+
+    //----------------------------Loader----------------------------------------
+
+    const loader = new THREE.GLTFLoader();
+    loader.load(
+        "https://threejs.org/examples/models/gltf/DamagedHelmet/glTF/DamagedHelmet.gltf", 
+        function (gltf) {
+            model = gltf.scene;
+            scene.add(model);
+
+            gltf.scene.traverse(c => {
+
+                if (c.isMesh) {
+                    c.material = new THREE.MeshStandardMaterial({ color: 'lightblue', roughness: 0.2 });
+                    var canvas = document.createElement('canvas');
+                    canvas.width = canvas.height = 500;
+                    var ctx = canvas.getContext('2d');
+                    ctx.fillStyle = 'white';
+                    ctx.fillRect(0, 0, 500, 500);
+                    c.material.map = new THREE.CanvasTexture(canvas);
+                    c.userData.history = [];
+                }
+            });
+        },
+        undefined,
+        function (error) {
+            console.error("Error loading model:", error);
+        }
+    );
+
+    //--------------------------------------------------------------------
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        composer.render();
+        //renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    animate();
+
+</script>

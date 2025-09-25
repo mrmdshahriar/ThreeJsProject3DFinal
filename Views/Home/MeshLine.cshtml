@@ -1,0 +1,286 @@
+﻿
+@{
+    ViewBag.Title = "MeshLine";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>MeshLine</h2>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/three.meshline@1.4.0/src/THREE.MeshLine.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/FontLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/TextGeometry.js"></script>
+
+<div>
+
+
+</div>
+
+<script>
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color('lightblue'); 
+    var camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    var renderer = new THREE.WebGLRenderer();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    var HemisphereLight = new THREE.HemisphereLight(
+        0xddeeff,
+        0xddeeff,
+        0.5,
+    );
+
+    scene.add(HemisphereLight);
+
+    var DirectionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
+    DirectionalLight.position.set(0, 0, 10);
+    scene.add(DirectionalLight);
+
+    var points = [
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(1, 1, 0),
+        new THREE.Vector3(2, 0, 0)
+    ];
+
+    var geometry = new THREE.BufferGeometry().setFromPoints(points);
+    var meshLine = new MeshLine();
+    meshLine.setGeometry(geometry);
+
+    var material = new MeshLineMaterial({
+        color: new THREE.Color(0x00ff00),
+        lineWidth: 0.05,
+    });
+
+    var mesh = new THREE.Mesh(meshLine.geometry, material);
+    scene.add(mesh);
+
+    var loader = new THREE.FontLoader();
+
+    loader.load('/Fonts/helvetiker_regular.typeface.json', function (font) {
+        var textGeometry = new THREE.TextGeometry('Hel', {
+            font: font,
+            size: 1,
+            height: 0.2,
+            curveSegments: 12,
+            bevelEnabled: true,
+            bevelThickness: 0.05,
+            bevelSize: 0.02,
+            bevelSegments: 5
+        });
+
+        var textMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
+        var textMesh = new THREE.Mesh(textGeometry, textMaterial);
+        scene.add(textMesh);
+    });
+
+    var geometry = new THREE.SphereGeometry(1.5, 32, 32, 0, Math.PI, 0, Math.PI / 2); 
+    var material = new THREE.MeshStandardMaterial({ color: 0x0077ff });
+    var sphere = new THREE.Mesh(geometry, material);
+    scene.add(sphere);
+
+    camera.position.z = 5;
+
+    var canvas = document.createElement('canvas');
+    var context = canvas.getContext('2d');
+    context.font = 'Bold 64px Arial';
+    context.fillStyle = 'yellow';
+    context.fillText('Md.Shahriar', 0, 60);
+
+    var texture = new THREE.CanvasTexture(canvas);
+    var material = new THREE.MeshStandardMaterial({ map: texture, transparent: false });
+    var plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+
+    plane.position.y = 2;
+
+    scene.add(plane);
+
+    function animate() {
+        requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+    }
+    animate();
+
+
+    // var loader = new THREE.FontLoader();
+
+    // loader.load('/js/helvetiker_regular.typeface.json', function (font) {
+
+    //        var pos = 0.0;
+
+    // 	for(var i=1; i<=16; i++){
+
+    // 		var textGeometry = new THREE.TextGeometry(''+i, {
+    // 			font: font,
+    // 			size: 0.08,
+    // 			height: 0.03,
+    // 			curveSegments: 4,
+    // 			bevelEnabled: false,
+    // 			bevelThickness: 0.01,
+    // 			bevelSize: 0.01,
+    // 			bevelSegments: 10
+    // 		});
+
+    // 		var textMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
+    // 	    var textMesh = new THREE.Mesh(textGeometry, textMaterial);
+
+    // 	    textMesh.name = "T" + i;
+
+    // 		if(i == 1){
+    // 			pos += 0.0;
+    // 		}
+    // 		else if(i == 3){
+    // 			pos += 0.3;
+    // 		}
+    // 		else if(i == 4){
+    // 			pos += 0.25;
+    // 		}
+    // 		else if(i == 5){
+    // 			pos += 0.21;
+    // 		}
+    // 		else if(i == 6){
+    // 			pos += 0.21;
+    // 		}
+    // 		else if(i == 7){
+    // 			pos += 0.21;
+    // 		}
+    // 		else if(i == 8){
+    // 			pos += 0.23;
+    // 		}
+    // 		else if(i == 9){
+    // 			pos += 0.24;
+    // 		}
+    // 		else if(i == 10){
+    // 			pos += 0.24;
+    // 		}
+    // 		else{
+    //               pos += 0.28;
+    // 		}
+
+    // 		textMesh.position.x = (-2) + pos;
+    // 		textMesh.position.y = 0.2;
+    // 		textMesh.position.z = -0.07;
+    // 		scene.add(textMesh);
+    // 	}
+    //    });
+
+
+
+    // 	loader.load('/js/helvetiker_regular.typeface.json', function (font) {
+
+    // 	var pos = 0.0;
+
+    // 	for(var i=32; i>=17; i--){
+
+    // 		var textGeometry = new THREE.TextGeometry(''+i, {
+    // 			font: font,
+    // 			size: 0.08,
+    // 			height: 0.03,
+    // 			curveSegments: 4,
+    // 			bevelEnabled: false,
+    // 			bevelThickness: 0.01,
+    // 			bevelSize: 0.01,
+    // 			bevelSegments: 10
+    // 		});
+
+    // 		var textMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
+    // 		var textMesh = new THREE.Mesh(textGeometry, textMaterial);
+
+    // 		textMesh.name = "T" + i;
+
+    // 		if(i == 1){
+    // 			pos += 0.0;
+    // 		}
+    // 		else if(i == 3){
+    // 			pos += 0.3;
+    // 		}
+    // 		else if(i == 4){
+    // 			pos += 0.25;
+    // 		}
+    // 		else if(i == 5){
+    // 			pos += 0.21;
+    // 		}
+    // 		else if(i == 6){
+    // 			pos += 0.21;
+    // 		}
+    // 		else if(i == 7){
+    // 			pos += 0.21;
+    // 		}
+    // 		else if(i == 8){
+    // 			pos += 0.23;
+    // 		}
+    // 		else if(i == 9){
+    // 			pos += 0.24;
+    // 		}
+    // 		else if(i == 10){
+    // 			pos += 0.24;
+    // 		}
+    // 		else if(i == 32){
+    // 			pos += 0.0;
+    // 		}
+    // 		else{
+    // 		pos += 0.28;
+    // 		}
+
+    // 		textMesh.position.x = (-2) + pos;
+    // 		textMesh.position.y = -0.3;
+    // 		textMesh.position.z = -0.07;
+    // 		scene.add(textMesh);
+    // 	}
+    // });
+
+/*--------------------Fit to Screen Size after loading-------------------------
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// OrbitControls
+const controls = new OrbitControls(camera, renderer.domElement);
+
+// Load GLB model
+const loader = new GLTFLoader();
+loader.load('model.glb', function(gltf) {
+    const model = gltf.scene;
+    scene.add(model);
+
+    // Compute bounding box
+    const box = new THREE.Box3().setFromObject(model);
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+
+    // Reposition camera to fit object
+    const maxDim = Math.max(size.x, size.y, size.z);
+    const fov = camera.fov * (Math.PI / 180);
+    const cameraZ = maxDim / (2 * Math.tan(fov / 2));
+
+    camera.position.set(center.x, center.y, cameraZ + center.z + 1); // +1 to avoid clipping
+    camera.lookAt(center);
+    controls.target.copy(center);
+    controls.update();
+}, undefined, function(error) {
+    console.error(error);
+});
+
+// Lighting
+const light = new THREE.HemisphereLight(0xffffff, 0x444444, 1.5);
+scene.add(light);
+
+function animate() {
+    requestAnimationFrame(animate);
+    renderer.render(scene, camera);
+}
+animate();
+
+*/
+
+</script>

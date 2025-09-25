@@ -1,0 +1,105 @@
+﻿
+@{
+    ViewBag.Title = "ShadowFinal";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>Shadow Final</h2>
+
+<script src="/Scripts/js/three@0.147.0-build-three.min.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-controls-OrbitControls.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-exporters-GLTFExporter.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-loaders-GLTFLoader.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-EffectComposer.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-OutlinePass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-RenderPass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-ShaderPass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-shaders-CopyShader.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/TransformControls.js"></script>
+
+
+<script>
+    // Scene
+    const scene = new THREE.Scene();
+
+    // Camera
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(4, 5, 8);
+    camera.lookAt(0, 0, 0);
+
+    // Renderer
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    renderer.shadowMap.enabled = true;             // enable shadows
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    document.body.appendChild(renderer.domElement);
+
+    // Controls
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+
+    //const pointLight = new THREE.PointLight(0xffffff, 1, 20);
+    //pointLight.position.set(0, 4, 2);
+    //pointLight.castShadow = true;
+
+    // Shadow settings
+    //pointLight.shadow.mapSize.width = 100;
+    //pointLight.shadow.mapSize.height = 100;
+    //pointLight.shadow.camera.near = 0.5;
+    //pointLight.shadow.camera.far = 50;
+    //scene.add(pointLight);
+
+    // Light (with shadows)
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(0, 5, 5);
+    light.castShadow = true;
+    light.shadow.mapSize.width = 1024;
+    light.shadow.mapSize.height = 1024;
+    light.shadow.camera.near = 0.5;
+    light.shadow.camera.far = 50;
+    scene.add(light);
+
+    // Helper to see light camera
+    // scene.add(new THREE.CameraHelper(light.shadow.camera));
+
+    // Ground (receives shadow)
+    const planeGeo = new THREE.PlaneGeometry(20, 20, 100, 100);
+
+    const planeMat = new THREE.MeshStandardMaterial({ color: 0x80dcdc, side: THREE.DoubleSide });
+
+    const plane = new THREE.Mesh(planeGeo, planeMat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = -1;
+    plane.receiveShadow = true;
+    scene.add(plane);
+
+    const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambient);
+
+    // Cube (casts shadow)
+    const cubeGeo = new THREE.BoxGeometry(2, 2, 2);
+    const cubeMat = new THREE.MeshStandardMaterial({ color: 0x44aa88 });
+    const cube = new THREE.Mesh(cubeGeo, cubeMat);
+    cube.position.y = 2; // lift above ground
+    cube.castShadow = true;
+    scene.add(cube);
+
+    // Animate
+    function animate() {
+        requestAnimationFrame(animate);
+        cube.rotation.y += 0.01;
+        controls.update();
+        renderer.render(scene, camera);
+    }
+    animate();
+
+    // Resize
+    window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+</script>
+

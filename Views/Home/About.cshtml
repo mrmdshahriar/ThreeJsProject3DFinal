@@ -1,0 +1,1068 @@
+﻿@{
+    ViewBag.Title = "About";
+}
+<main aria-labelledby="title">
+
+    <div id="info">
+
+    </div>
+
+    <input type="color" id="colorPicker" value="#ea3546">
+    <label>Pen Size</label>
+    <select id="penSize">
+        <option value="0.05">0.05</option>
+        <option value="0.1">0.1</option>
+        <option value="0.5">0.5</option>
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+        <option value="3.5">3.5</option>
+        <option value="4">4</option>
+        <option value="4.5">4.5</option>
+    </select>
+    <input type="button" value="Undo Painting" onclick="UndoPainting();" />
+    <input type="button" value="Remove Painting" onclick="RemovePainting();" />
+
+    <div class="content">
+        <div id="three-container" style="width:1600px; height:800px;"></div>
+    </div>
+
+    <input type="button" value="Donload Image" onclick="Download();" />
+
+    <input type="button" value="Donload 3D" onclick="Download3D();" />
+
+    <input type="button" value="Save To Server" onclick="SaveToServer();" />
+
+    <input type="button" value="Download 3D json" onclick="Download3Djson();" />
+
+    <input type="button" value="Clear Scene" onclick="ClearScene();" />
+
+    <input type="button" value="Load From JSon" onclick="LoadFromJSon();" />
+
+    @*<div style="background-color:lightblue;display:flex;flex-wrap:wrap;width:300px;height:300px;">
+            <div style="background-color:red;width:100px;height:100px;"></div>
+            <div style="background-color: green; width: 100px; height: 100px;"></div>
+            <div style="background-color: blue; width: 100px; height: 100px;"></div>
+            <div style="background-color: white; width: 100px; height: 100px;"></div>
+            <div style="background-color: yellow; width: 100px; height: 100px;"></div>
+            <div style="background-color: orange; width: 100px; height: 100px;"></div>
+            <div style="background-color: magenta; width: 100px; height: 100px;"></div>
+            <div style="background-color: red; width: 100px; height: 100px;"></div>
+            <div style="background-color: green; width: 100px; height: 100px;"></div>
+            <div style="background-color: blue; width: 100px; height: 100px;"></div>
+            <div style="background-color: green; width: 100px; height: 100px;"></div>
+            <div style="background-color: red; width: 100px; height: 100px;"></div>
+        </div>*@
+
+
+    <style>
+        #three-container {
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .content {
+            position: relative;
+        }
+
+        button {
+            margin: 5px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+    </style>
+
+    <script type="importmap">
+        {
+          "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
+          }
+        }
+    </script>
+
+    <script type="module">
+
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
+
+        var selectedColor = "#ea3546";
+        var globalSelectedObj = null;
+        var globalIntersects = null;
+        var canvasImage = null;
+        var penSize = 2;
+
+        var info = document.getElementById("info");
+
+        var penSizeId = document.getElementById('penSize');
+
+        penSizeId.addEventListener('change', (event) => {
+            penSize = event.target.value;
+        });
+
+        var colorInput = document.getElementById('colorPicker');
+
+        colorInput.addEventListener('input', (event) => {
+            selectedColor = event.target.value;
+            console.log('Color selected:', selectedColor);
+        });
+
+        var container = document.getElementById('three-container');
+
+        var scene = new THREE.Scene();
+        scene.background = new THREE.Color('#8a95a1');
+
+        var camera = new THREE.PerspectiveCamera(70, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, 0, 4);
+
+        var renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        //---------------Object Selection----------------------
+
+        var composer = new EffectComposer(renderer);
+        var renderPass = new RenderPass(scene, camera);
+        composer.addPass(renderPass);
+
+        var outlinePass = new OutlinePass(new THREE.Vector2(window.innerWidth, window.innerHeight), scene, camera);
+        outlinePass.edgeStrength = 3;
+        outlinePass.edgeGlow = 1.5;
+        outlinePass.edgeThickness = 1;
+        outlinePass.pulsePeriod = 0;
+        outlinePass.visibleEdgeColor.set(0xff0000); 
+        outlinePass.hiddenEdgeColor.set(0xffff00); 
+        composer.addPass(outlinePass);
+
+        //------------------------------------------------------
+
+        //renderer.outputEncoding = THREE.sRGBEncoding;
+        //renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        //renderer.toneMappingExposure = 0.6;
+
+        //var light = new THREE.SpotLight(0xffffff, 15, 15);
+        //light.castShadow = true; // default false
+        //light.position.set(0, 0, 2.3);
+        //scene.add(light);
+
+        //---------------------------------------
+        var HemisphereLight = new THREE.HemisphereLight(
+            0xddeeff, // sky color
+            0x202020, // ground color
+            2, // intensity
+        );
+
+        scene.add(HemisphereLight);
+
+        var DirectionalLight = new THREE.DirectionalLight(0xffffff, 3);
+        DirectionalLight.position.set(5, 5, 5);
+
+        scene.add(DirectionalLight);
+
+        //----------------------------------------------
+
+        //var spotLight = new THREE.SpotLight(0xffffff);
+        //spotLight.position.set(100, 1000, 100);
+        //spotLight.map = new THREE.TextureLoader().load('/fbimage.jpg');
+
+        //spotLight.castShadow = true;
+
+        //spotLight.shadow.mapSize.width = 1024;
+        //spotLight.shadow.mapSize.height = 1024;
+
+        //spotLight.shadow.camera.near = 500;
+        //spotLight.shadow.camera.far = 4000;
+        //spotLight.shadow.camera.fov = 30;
+
+        //scene.add(spotLight);
+
+
+        //scene.add(new THREE.AmbientLight(0xffffff, 0.1));
+
+        //var light223 = new THREE.PointLight(0xffffff, 1);
+        //camera.add(light223);
+
+        //light.shadow.mapSize.width = 512; // default
+        //light.shadow.mapSize.height = 512; // default
+        //light.shadow.camera.near = 0.5; // default
+        //light.shadow.camera.far = 500; // default
+        //light.shadow.focus = 1; // default
+
+        //var sphereGeometry = new THREE.SphereGeometry(5, 32, 32);
+        //var sphereMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+        //var sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+        //sphere.castShadow = true; //default is false
+        //sphere.receiveShadow = true; //default
+        //scene.add(sphere);
+
+        //var planeGeometry = new THREE.PlaneGeometry(20, 20, 32, 32);
+        //var planeMaterial = new THREE.MeshStandardMaterial({ color: 0x00ff00 })
+        //var plane = new THREE.Mesh(planeGeometry, planeMaterial);
+        //plane.receiveShadow = true;
+        //scene.add(plane);
+
+        //var helper = new THREE.CameraHelper(light.shadow.camera);
+        //scene.add(helper);
+
+        //--------------------------------------------------------------------
+
+        debugger;
+
+
+        //var canvas = document.createElement('canvas');
+        //canvas.width = 250;
+        //canvas.height = 250;
+
+        //var ctx = canvas.getContext('2d');
+        //ctx.fillStyle = 'white';
+        //ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        //var texture = new THREE.CanvasTexture(canvas);
+
+        //texture.name = "Outside Canvas";
+
+
+        //var loader = new THREE.TextureLoader();
+        //var texture33 = loader.load('/fbimage.jpg');
+        //var material33 = new THREE.MeshStandardMaterial({ color: 'blue', map: texture33 });
+
+        //------------------------------------
+
+        //var geometry11 = new THREE.BoxGeometry(1, 1, 0.4);
+        //var material11 = new THREE.MeshBasicMaterial({ color: 0x00ff00, map: texture });
+        //var cube11 = new THREE.Mesh(geometry11, material11);
+        //scene.add(cube11);
+
+        //cube11.name = "shahriar22";
+        //------------------------------------
+
+        //const box = new THREE.Box3();
+        //box.setFromObject(cube11);
+
+
+        //let cubeBoundingBox = new THREE.Box3().setFromObject(cube11);
+
+        //let boxSize = new THREE.Vector3();
+        //cubeBoundingBox.getSize(boxSize);
+
+        //var dd = boxSize;
+
+        //var dds = cube11.geometry.boundingBox;
+
+        //var lsls = cube11.geometry.boundingSphere;
+
+
+
+        //---------------------------------------------
+
+
+        var sideWallMaterial = [new THREE.MeshStandardMaterial({
+            roughness: 0.8,
+            metalness: 0.2,
+            bumpScale: 0.0055
+        }),
+        new THREE.MeshStandardMaterial({
+            color: '#a6aea2',
+            roughness: 0.8,
+            metalness: 0.2,
+            bumpScale: 0.0005,
+            opacity: 0.5,
+            transparent: true,
+            depthWrite: false
+        }),
+        new THREE.MeshStandardMaterial({
+            color: '#a6aea2',
+            roughness: 0.8,
+            metalness: 0.2,
+            bumpScale: 0.0005
+        }),
+        new THREE.MeshStandardMaterial({
+            color: '#a6aea2',
+            roughness: 0.8,
+            metalness: 0.2,
+            bumpScale: 0.0005
+        }),
+        new THREE.MeshStandardMaterial({
+            color: '#a6aea2',
+            roughness: 0.8,
+            metalness: 0.2,
+            bumpScale: 0.0005
+        }),
+        new THREE.MeshStandardMaterial({
+            color: '#a6aea2',
+            roughness: 0.8,
+            metalness: 0.2,
+            bumpScale: 0.0005
+        })
+        ];
+
+        var textureLoader = new THREE.TextureLoader();
+        textureLoader.load("/img1.jpg", function (map) {
+            map.wrapS = THREE.RepeatWrapping;
+            map.wrapT = THREE.RepeatWrapping;
+            map.anisotropy = 4;
+            map.repeat.set(10, 10);
+            sideWallMaterial[0].map = map;
+            sideWallMaterial[0].needsUpdate = true;
+
+        });
+        textureLoader.load("/img2.jpg", function (map) {
+
+            map.wrapS = THREE.RepeatWrapping;
+            map.wrapT = THREE.RepeatWrapping;
+            map.anisotropy = 4;
+            map.repeat.set(10, 10);
+            sideWallMaterial[0].bumpMap = map;
+            sideWallMaterial[0].needsUpdate = true;
+
+        });
+        textureLoader.load("/img3.jpg", function (map) {
+
+            map.wrapS = THREE.RepeatWrapping;
+            map.wrapT = THREE.RepeatWrapping;
+            map.anisotropy = 4;
+            map.repeat.set(10, 24);
+            sideWallMaterial[0].roughnessMap = map;
+            sideWallMaterial[0].needsUpdate = true;
+
+        });
+
+        //var geometry = new THREE.BoxBufferGeometry(wall_t, wall_h, wall_w);
+        //var material = new THREE.MeshLambertMaterial();
+        //mesh = new THREE.Mesh(geometry, sideWallMaterial);
+        //mesh.receiveShadow = true;
+        //mesh.position.set(0, 0, 0);
+        //scene.add(mesh);
+        //------------------------------------------------------
+
+        //--------------------Mouse Click Event------------------------------------
+
+        var raycaster = new THREE.Raycaster();
+        var mouse = new THREE.Vector2();
+
+
+        container.addEventListener('click', (event) => {
+
+            //var json = scene.toJSON();
+
+            //scene = new THREE.ObjectLoader().parse(json);
+
+            var rect = container.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+
+            var intersects = raycaster.intersectObjects(scene.children, true);
+
+            if (intersects.length > 0) {
+
+                debugger;
+
+                var selectedObj = intersects[0].object;
+
+                console.log(selectedObj);
+
+                //if (!selectedObj.userData.selected) {
+                //    selectedObj.material.color.set("lightgrey");
+                //    selectedObj.userData.selected = true;
+                //}
+                //else {
+                //    selectedObj.material.color.set("#f0ffff");
+                //    selectedObj.userData.selected = false;
+                //}
+
+                outlinePass.selectedObjects = [selectedObj];
+
+                debugger;
+
+                globalSelectedObj = selectedObj;
+
+
+                //var map = selectedObj.material.map;
+                //var canvasDemo = map.image;
+                //const dataURL = canvasDemo.toDataURL('image/png');
+
+                //const link = document.createElement('a');
+                //link.download = 'painted-texture.png';
+                //link.href = dataURL;
+                //link.click();
+
+                //------------Mouse click Event adds new Box-------------------------
+
+                //var geometry112 = new THREE.BoxGeometry(0.05, 0.05, 0.05);
+                //var material12 = new THREE.MeshStandardMaterial({ color:'red' });
+                //var mesh12 = new THREE.Mesh(geometry112, material12);
+
+                //var point = intersects[0].point;
+                //mesh12.position.x = point.x;
+                //mesh12.position.y = point.y;
+                //mesh12.position.z = point.z;
+                //scene.add(mesh12);
+
+                //------------------------------------------------------------------
+
+
+                //const canvas = document.createElement('canvas');
+                //const context = canvas.getContext('2d');
+
+                //context.fillStyle = 'green';
+                //context.font = '60px sans-serif';
+                //context.fillText('Hello World!', 0, 60);
+
+                //const texture = new THREE.Texture(canvas);
+                //texture.needsUpdate = true;
+
+                //var material11 = new THREE.MeshBasicMaterial({
+                //    map: texture,
+                //    side: THREE.DoubleSide,
+                //});
+
+                //material11.transparent = true;
+
+                //var mesh3 = new THREE.Mesh(new THREE.PlaneGeometry(50, 10), material11);
+
+                //scene.add(mesh3);
+
+                //selectedObj.material.map = texture;
+                //selectedObj.material.side = THREE.FrontSide;
+
+                //var obj = scene.getObjectByName("016");
+
+                //var ddt = obj.position;
+
+                //var bbox = obj.geometry.boundingBox;
+
+                //var bbox22 = new THREE.Box3().setFromObject(obj);
+
+                //scene.remove(obj);
+
+                //var bbox = new THREE.Box3().setFromObject(obj);
+                //var center = new THREE.Vector3();
+                //bbox.getCenter(center);
+
+                //var cross1 = new THREE.Line(
+                //    new THREE.BufferGeometry().setFromPoints([
+                //        //new THREE.Vector3((bbox.min.x), (bbox.min.y), (center.z) + 0.19),
+                //        //new THREE.Vector3((bbox.max.x), (bbox.max.y), (center.z) + 0.19)
+
+                //        new THREE.Vector3((bbox.min.x), (bbox.min.y), (bbox.max.z)),
+                //        new THREE.Vector3((bbox.max.x), (bbox.max.y), (bbox.max.z))
+                //    ]),
+                //    new THREE.LineBasicMaterial({ color: 0xff0000 })
+                //);
+
+                //var cross2 = new THREE.Line(
+                //    new THREE.BufferGeometry().setFromPoints([
+                //        //new THREE.Vector3((bbox.max.x), (bbox.min.y), (center.z) + 0.19),
+                //        //new THREE.Vector3((bbox.min.x), (bbox.max.y), (center.z) + 0.19)
+
+                //        //new THREE.Vector3((bbox.max.x), (bbox.min.y), (bbox.max.z)),
+                //        //new THREE.Vector3((bbox.min.x), (bbox.max.y), (bbox.max.z))
+
+                //        new THREE.Vector3((bbox.max.x), (bbox.min.y), (bbox.max.z)),
+                //        new THREE.Vector3((bbox.min.x), (bbox.max.y), (bbox.max.z))
+                //    ]),
+                //    new THREE.LineBasicMaterial({ color: 0xff0000 })
+                //);
+
+                //scene.add(cross1);
+                //scene.add(cross2);
+
+                //light.target = selectedObj;
+            }
+        });
+
+
+
+        //-----------------------Painting-----------------------------------------------------
+
+        var isPainting = false;
+        var printStart = false;
+
+        renderer.domElement.addEventListener('dblclick', (event) => {
+            debugger;
+            if (isPainting) {
+                isPainting = false;
+                controls.enabled = true;
+            }
+            else {
+                isPainting = true;
+                controls.enabled = false;
+            }
+        });
+
+        renderer.domElement.addEventListener('mousedown', (event) => {
+            debugger;
+            if (isPainting) {
+                printStart = true;
+            }
+        });
+
+        renderer.domElement.addEventListener('mouseup', (event) => {
+            debugger;
+            printStart = false;
+        });
+
+        renderer.domElement.addEventListener('mousemove', (event) => {
+            debugger;
+            if (!isPainting) {
+                return;
+            }
+            if (!printStart) {
+                return;
+            }
+
+            var rect = container.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+
+            var intersects = raycaster.intersectObjects(scene.children, true);
+
+            if (intersects.length > 0) {
+
+                //var obj = intersects[0].object;
+
+                //var point = intersects[0].point;
+
+                var uv = intersects[0].uv;
+
+                if (uv) {
+
+                    var currentObj = intersects[0].object;
+
+                    if (currentObj == globalSelectedObj) {
+
+                        var map = globalSelectedObj.material.map;
+                        var canvasDemo = map.image;
+
+                        var ctxDemo = canvasDemo.getContext('2d');
+
+                        var canvasX = uv.x * canvasDemo.width;
+                        var canvasY = (1 - uv.y) * canvasDemo.height;
+
+                        ctxDemo.fillStyle = selectedColor;
+                        ctxDemo.beginPath();
+                        ctxDemo.arc(canvasX, canvasY, penSize, 0, 2 * Math.PI);
+                        ctxDemo.fill();
+
+                        map.needsUpdate = true;
+
+                        if (globalSelectedObj.userData.history.length == 400) {
+
+                            globalSelectedObj.userData.history.shift();
+                        }
+
+                        globalSelectedObj.userData.history.push(canvasDemo.toDataURL());
+
+                        console.log("history:");
+                        console.log(globalSelectedObj.userData.history);
+
+                        info.innerHTML = globalSelectedObj.userData.history.length;
+
+                    }
+                }
+            }
+        });
+
+
+        //------------------------------------------------------------------
+        var controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        //-------------------------------------------------------------------
+
+        var loader = new GLTFLoader();
+
+
+        loader.load('/Teeth.glb', (gltf) => {
+
+            gltf.scene.traverse((child) => {
+
+                if (child.isMesh) {
+
+                    //if (!child.name || child.name === "") {
+                    //    child.name = "Tooth_" + child.id;
+
+                    //    console.log(child);
+                    //}
+
+                    if (child.name == "11" || child.name == "14" || child.name == "23") {
+                        child.material = new THREE.MeshStandardMaterial({ color: 'yellow' });
+                    }
+                    else {
+                        child.material = new THREE.MeshStandardMaterial({ color: '#f0ffff' });
+                    }
+
+                    child.userData = { "selected": false, "history": [] };
+                    child.castShadow = true;
+                    child.recieveShadow = true;
+
+
+                    var newCanvas = document.createElement('canvas');
+                    newCanvas.width = 250;
+                    newCanvas.height = 250;
+
+                    var newCtx = newCanvas.getContext('2d');
+                    newCtx.fillStyle = 'white';
+                    newCtx.fillRect(0, 0, newCanvas.width, newCanvas.height);
+
+                    var newTexture = new THREE.CanvasTexture(newCanvas);
+
+                    child.material.map = newTexture;
+
+                    canvasImage = newCanvas.toDataURL();
+
+                    //var loader = new THREE.TextureLoader();
+                    //var texture = loader.load('/fbimage.jpg');
+                    //child.material.map = texture;
+                }
+            });
+
+
+            //gltf.scene.scale.set(2, 2, 2); // 2x bigger in X, Y, Z
+
+            //gltf.scene.position.set(0, 0, 0);
+
+            gltf.scene.rotation.y = Math.PI;
+
+            scene.add(gltf.scene);
+        });
+
+
+        //--------------------GROUPING-----------------------
+
+
+        //loader.load('model.glb', gltf => {
+        //    const model = gltf.scene;
+
+        //    const group = new THREE.Group();
+
+        //    model.traverse(child => {
+        //        if (child.isMesh && child.name === 'Arm') {
+        //            group.add(child);
+        //        }
+        //    });
+
+        //    scene.add(group);
+
+        //    // Later: access 'Arm'
+        //    const arm = group.getObjectByName('Arm');
+        //});
+
+
+        //group.traverse(child => {
+        //    if (child.name) console.log('Child:', child.name);
+        //});
+
+        //group.traverse((child) => {
+        //    if (child.isMesh && child.name === 'GreenBox') {
+        //        console.log('Found with traverse:', child);
+        //    }
+        //});
+
+        //const group = new THREE.Group();
+
+        //const box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ color: 0x00ff00 }));
+        //box.name = 'GreenBox';
+
+        //group.add(box);
+
+        //// Add to scene
+        //scene.add(group);
+
+        //// Get by name
+        //const foundBox = group.getObjectByName('GreenBox');
+        //console.log('Found:', foundBox);
+
+
+        //---------------------------------------------------
+
+
+
+
+
+
+
+        //var loader = new GLTFLoader();
+
+        //// Assume 'gltfData' is a string containing the JSON data of your glTF model.
+        //loader.parse(gltfData, "", (gltf) => {
+        //    // gltf.scene is the root of your scene. You can add it to your scene.
+        //    scene.add(gltf.scene);
+        //}, undefined, (error) => {
+        //    console.error("An error occurred while parsing the glTF data:", error);
+        //});
+
+
+
+        //---------------------------------------------------------
+        animate();
+
+        //function animate() {
+        //    controls.update();         
+        //    composer.render();
+        //    //renderer.render(scene, camera);        
+        //    requestAnimationFrame(animate);
+        //}
+
+        function animate() {
+            composer.render(); 
+            controls.update();    
+            requestAnimationFrame(animate);    
+        }
+
+        window.addEventListener('resize', () => {
+            var width = container.clientWidth;
+            var height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+            renderer.setSize(width, height);
+        });
+
+
+        export function download() {
+            debugger;
+
+            renderer.render(scene, camera);
+
+            var Data = renderer.domElement.toDataURL('image/png');
+
+            var img = new Image();
+            img.src = Data;
+
+            img.onload = () => {
+                var canvas = document.createElement("canvas");
+                canvas.width = 1600;
+                canvas.height = 800;
+                var ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, 1600, 800);
+                var a = document.createElement("a");
+                a.href = canvas.toDataURL("image/png");
+                a.download = "Tooth_Details.png";
+                a.click();
+            }
+
+            //let a = document.createElement('a');
+            //a.href = Data;
+            //a.download = 'export.png';
+            //a.click();
+        }
+
+        var json = "";
+
+        export function download3Djson() {
+
+            var exporter = new GLTFExporter();
+
+            exporter.parse(scene, (result) => {
+
+                json = JSON.stringify(result);
+
+                console.log(json);
+
+                var blob = new Blob([JSON.stringify(result)], { type: 'text/plain' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = 'Dental.gltf';
+                a.click();
+            },
+                (error) => {
+                    console.error(error);
+                },
+                {
+                    binary: false
+                });
+        }
+
+        export function loadFromJSon() {
+            debugger;
+
+            while (scene.children.length > 0) {
+                scene.remove(scene.children[0]);
+            }
+
+            var GltfLoader = new GLTFLoader();
+
+            GltfLoader.parse(json, "", (gltf) => {
+
+                scene.add(gltf.scene);
+
+            }, undefined, (error) => {
+                console.error("An error occurred while parsing the glTF data:", error);
+            });
+
+            var HemisphereLight = new THREE.HemisphereLight(
+                0xddeeff, // sky color
+                0x202020, // ground color
+                2, // intensity
+            );
+
+            scene.add(HemisphereLight);
+
+            var DirectionalLight = new THREE.DirectionalLight(0xffffff, 3);
+            DirectionalLight.position.set(5, 5, 5);
+
+            scene.add(DirectionalLight);
+        }
+
+        export function clearScene() {
+            debugger;
+
+            while (scene.children.length > 0) {
+                scene.remove(scene.children[0]);
+            }
+
+            // 2. Dispose of geometry and material
+            scene.children.forEach(object => {
+                if (object.isMesh) {
+                    if (object.geometry) object.geometry.dispose();
+                    if (object.material) object.material.dispose();
+                    // 3. Dispose of textures (if applicable)
+                    if (object.material.map) {
+                        object.material.map.dispose();
+                    }
+                    if (object.material.normalMap) {
+                        object.material.normalMap.dispose();
+                    }
+                }
+            });
+
+            // 4. Optional: Dispose of the renderer (if needed)
+            // renderer.dispose();
+        }
+
+
+        export function download3D() {
+
+            var exporter = new GLTFExporter();
+
+            exporter.parse(scene, (result) => {      // give scene or selected object to download
+
+                var blob = new Blob([result], { type: 'model/gltf-binary' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = 'Dental.glb';
+                a.click();
+            },
+            (error) => {
+                console.error(error);
+            },
+            {
+                binary: true
+            });
+        }
+
+        // Example: Upload to server
+        // var formData = new FormData();
+        // formData.append('model', blob, 'model.glb');
+        // fetch('/upload', { method: 'POST', body: formData });
+
+
+        function showMessage(text) {
+            const message = document.createElement('div');
+            message.innerText = text;
+            message.style.position = 'absolute';
+            message.style.top = '20px';
+            message.style.left = '20px';
+            message.style.background = 'rgba(0,0,0,0.7)';
+            message.style.color = 'white';
+            message.style.padding = '8px 12px';
+            message.style.borderRadius = '4px';
+            document.body.appendChild(message);
+
+            // Optional: auto-hide after 3 seconds
+            setTimeout(() => message.remove(), 3000);
+        }
+
+
+
+
+        export function saveToServer() {
+            debugger;
+
+            var exporter = new GLTFExporter();
+
+            var blob = "";
+
+            exporter.parse(scene, (result) => {
+
+                blob = new Blob([result], { type: 'model/gltf-binary' });
+
+                var formData = new FormData();
+
+                formData.append('model', blob, 'model.glb');
+
+                fetch('/Home/BlobUpload', { method: 'POST', body: formData });
+
+                //sendToServer(blob);
+            },
+                (error) => {
+                    console.error(error);
+                },
+                {
+                    binary: true
+                });
+
+
+            function sendToServer(blob) {
+                debugger;
+
+                var formData = new FormData();
+
+                formData.append('model', blob, 'model.glb');
+
+                $.ajax({
+                    url: '/Home/BlobUpload',
+                    type: 'post',
+                    contentType: false,
+                    processData: false,
+                    data: formData,
+                    success: function () {
+                        console.log("success");
+                    },
+                    error: function () {
+                        console.log("error occurred");
+                    }
+                });
+
+            }
+        }
+
+        function undoPainting() {
+            debugger;
+
+            var history = globalSelectedObj.userData.history;
+
+            if (history.length === 0)
+                return;
+
+            var map = globalSelectedObj.material.map;
+
+            var canvasDemo = map.image;
+
+            var ctxDemo = canvasDemo.getContext('2d');
+
+            var lastSnapshot = history.pop();
+
+            var img = new Image();
+
+            img.onload = () => {
+                ctxDemo.clearRect(0, 0, canvasDemo.width, canvasDemo.height);
+                ctxDemo.drawImage(img, 0, 0);
+                map.needsUpdate = true;
+            };
+
+            img.src = lastSnapshot;
+
+            info.innerHTML = globalSelectedObj.userData.history.length;
+        }
+
+        function removePainting() {
+            debugger;
+
+            var map = globalSelectedObj.material.map;
+            var canvasDemo = map.image;
+            var ctxDemo = canvasDemo.getContext('2d');
+
+            var img = new Image();
+
+            img.onload = () => {
+                //ctxDemo.clearRect(0, 0, canvasDemo.width, canvasDemo.height);
+                ctxDemo.drawImage(img, 0, 0);
+                map.needsUpdate = true;
+            };
+
+            img.src = canvasImage;
+
+            globalSelectedObj.userData.history = [];
+        }
+
+
+
+        const path33 = new THREE.Path();
+
+        debugger;
+
+        //path33.lineTo(0, 1);
+        //path33.quadraticCurveTo(2, 3, 4, 5);
+        //path33.lineTo(1, 1);
+
+        //const points33 = path33.getPoints();
+
+        //const geometry33 = new THREE.BufferGeometry().setFromPoints(points33);
+        //const material33 = new THREE.LineBasicMaterial({ color: 0xffffff });
+
+        //const line33 = new THREE.Line(geometry33, material33);
+        //scene.add(line33);
+
+
+        var shape = new THREE.Shape();
+        shape.moveTo(1, 2); // Start at the origin
+        shape.quadraticCurveTo(2, 3, -2, -3); // Draw a quadratic curve with a control point at (5, 10) and end at (10, 0)
+
+        var geometry44 = new THREE.ShapeGeometry(shape);
+        var material44 = new THREE.MeshStandardMaterial({ color: 0xff00000, side: THREE.DoubleSide });
+        var mesh33 = new THREE.Mesh(geometry44, material44);
+        scene.add(mesh33);
+
+
+        //var curve = new THREE.QuadraticBezierCurve3(
+        //    new THREE.Vector3(0, 0, 0),   // Start
+        //    new THREE.Vector3(5, 10, 0),  // Control point
+        //    new THREE.Vector3(10, 0, 0)   // End
+        //);
+
+        //var geometry44 = new THREE.ShapeGeometry(shape);
+        //var material44 = new THREE.MeshStandardMaterial({ color: 0xff00000, side: THREE.DoubleSide });
+        //var mesh33 = new THREE.Mesh(geometry44, material44);
+        //scene.add(mesh33);
+
+        //-----------------------------OK-----------------------------------
+
+        var curve = new THREE.QuadraticBezierCurve3(
+            new THREE.Vector3(0, 0, 0),    // Start point
+            new THREE.Vector3(5, 10, 0),   // Control point
+            new THREE.Vector3(10, 0, 5)    // End point
+        );
+
+        var tubeGeometry = new THREE.TubeGeometry(curve, 64, 0.5, 8, false);
+        var tubeMaterial = new THREE.MeshPhongMaterial({ color: 0xff6600, shininess: 100 });
+        var tubeMesh = new THREE.Mesh(tubeGeometry, tubeMaterial);
+        scene.add(tubeMesh);
+
+        //---------------------------------------------------------------
+
+
+
+
+
+
+
+
+        window.Download3D = download3D;
+        window.Download = download;
+        window.SaveToServer = saveToServer;
+        window.Download3Djson = download3Djson;
+        window.LoadFromJSon = loadFromJSon;
+        window.ClearScene = clearScene;
+        window.UndoPainting = undoPainting;
+        window.RemovePainting = removePainting;
+    </script>
+
+</main>

@@ -1,0 +1,606 @@
+﻿
+@{
+    ViewBag.Title = "PositionDemo";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>Position Demo</h2>
+
+
+<script src="/Scripts/js/three@0.147.0-build-three.min.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-controls-OrbitControls.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-exporters-GLTFExporter.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-loaders-GLTFLoader.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-EffectComposer.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-OutlinePass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-RenderPass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-postprocessing-ShaderPass.js"></script>
+<script src="/Scripts/js/three@0.147.0-examples-js-shaders-CopyShader.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/TransformControls.js"></script>
+
+
+<div id="renderer" style="width:100%;height:800px;border:5px solid red">
+</div>
+
+<script>
+
+    var container = document.querySelector("#renderer");
+
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0c9cc2');
+
+    var camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+    camera.position.set(0, 0, 2.7);
+
+    var renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+
+    container.appendChild(renderer.domElement);
+
+    var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    var composer = new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene, camera));
+
+    var outlinePass = new THREE.OutlinePass(new THREE.Vector2(container.clientWidth, container.clientHeight), scene, camera);
+    outlinePass.edgeStrength = 3;
+    outlinePass.edgeGlow = 2;
+    outlinePass.edgeThickness = 2;
+    outlinePass.visibleEdgeColor.set(0xff0000);
+    outlinePass.hiddenEdgeColor.set(0xffff00);
+
+    composer.addPass(outlinePass);
+
+    var ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    var directionalLight = new THREE.DirectionalLight(0xffffff, 0.56);
+    directionalLight.position.set(0, 0, 10);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);
+
+    var directionalLight = new THREE.DirectionalLight(0xffffff, 0.56);
+    directionalLight.position.set(0, 0, -10);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);
+
+
+    //------------------------Working Area-------------------------------------------
+
+
+    //const size = 5;
+
+    //// Geometry for axis lines
+    //const points = [];
+
+    //// X axis (red, both + and -)
+    //points.push(new THREE.Vector3(-size, 0, 0));
+    //points.push(new THREE.Vector3(size, 0, 0));
+
+    //// Y axis (green)
+    //points.push(new THREE.Vector3(0, -size, 0));
+    //points.push(new THREE.Vector3(0, size, 0));
+
+    //// Z axis (blue)
+    //points.push(new THREE.Vector3(0, 0, -size));
+    //points.push(new THREE.Vector3(0, 0, size));
+
+    //const geometry = new THREE.BufferGeometry().setFromPoints(points);
+
+    //// Colors per vertex
+    //const colors = [];
+    //colors.push(1, 0, 0); // -X red
+    //colors.push(1, 0, 0); // +X red
+
+    //colors.push(0, 1, 0); // -Y green
+    //colors.push(0, 1, 0); // +Y green
+
+    //colors.push(0, 0, 1); // -Z blue
+    //colors.push(0, 0, 1); // +Z blue
+
+    //geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+
+    //// Material supports vertex colors
+    //const material = new THREE.LineBasicMaterial({ vertexColors: true });
+
+    //// Create the line object
+    //const axes = new THREE.LineSegments(geometry, material);
+    //scene.add(axes);
+
+
+
+    //function makeTextLabel(message, color = "black") {
+    //    const canvas = document.createElement("canvas");
+    //    const context = canvas.getContext("2d");
+    //    context.font = "48px Arial";
+    //    context.fillStyle = color;
+    //    context.textAlign = "center";
+    //    context.textBaseline = "middle";
+    //    context.fillText(message, canvas.width / 2, canvas.height / 2);
+
+    //    const texture = new THREE.CanvasTexture(canvas);
+    //    const material = new THREE.SpriteMaterial({ map: texture, transparent: false });
+    //    const sprite = new THREE.Sprite(material);
+    //    sprite.scale.set(1, 1, 1); // size of label
+    //    return sprite;
+    //}
+
+    //// === Custom Axes with negative + positive ===
+    //const size = 5;
+    //const points = [];
+
+    //// X axis
+    //points.push(new THREE.Vector3(-size, 0, 0));
+    //points.push(new THREE.Vector3(size, 0, 0));
+
+    //// Y axis
+    //points.push(new THREE.Vector3(0, -size, 0));
+    //points.push(new THREE.Vector3(0, size, 0));
+
+    //// Z axis
+    //points.push(new THREE.Vector3(0, 0, -size));
+    //points.push(new THREE.Vector3(0, 0, size));
+
+    //const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    //const colors = [];
+
+    //// Colors
+    //colors.push(1, 0, 0, 1, 0, 0); // X
+    //colors.push(0, 1, 0, 0, 1, 0); // Y
+    //colors.push(0, 0, 1, 0, 0, 1); // Z
+    //geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+
+    //const material = new THREE.LineBasicMaterial({ vertexColors: true });
+    //const axes = new THREE.LineSegments(geometry, material);
+    //scene.add(axes);
+
+    //// === Add Labels ===
+    //const labelSize = 0.7;
+
+    //// X labels
+    //const xPosLabel = makeTextLabel("X", "red");
+    //xPosLabel.position.set(size + 0.5, 0, 0);
+    //xPosLabel.scale.set(labelSize, labelSize, 1);
+    //scene.add(xPosLabel);
+
+    //const xNegLabel = makeTextLabel("-X", "red");
+    //xNegLabel.position.set(-size - 0.5, 0, 0);
+    //xNegLabel.scale.set(labelSize, labelSize, 1);
+    //scene.add(xNegLabel);
+
+    //// Y labels
+    //const yPosLabel = makeTextLabel("Y", "green");
+    //yPosLabel.position.set(0, size + 0.5, 0);
+    //yPosLabel.scale.set(labelSize, labelSize, 1);
+    //scene.add(yPosLabel);
+
+    //const yNegLabel = makeTextLabel("-Y", "green");
+    //yNegLabel.position.set(0, -size - 0.5, 0);
+    //yNegLabel.scale.set(labelSize, labelSize, 1);
+    //scene.add(yNegLabel);
+
+    //// Z labels
+    //const zPosLabel = makeTextLabel("Z", "blue");
+    //zPosLabel.position.set(0, 0, size + 0.5);
+    //zPosLabel.scale.set(labelSize, labelSize, 1);
+    //scene.add(zPosLabel);
+
+    //const zNegLabel = makeTextLabel("-Z", "blue");
+    //zNegLabel.position.set(0, 0, -size - 0.5);
+    //zNegLabel.scale.set(labelSize, labelSize, 1);
+    //scene.add(zNegLabel);
+
+
+    //const canvas = document.createElement("canvas");
+    //canvas.width = 512;
+    //canvas.height = 512;
+    //const ctx = canvas.getContext("2d");
+
+
+    //const texture = new THREE.CanvasTexture(canvas);
+
+    //const plane = new THREE.Mesh(new THREE.PlaneGeometry(5, 5),
+    //    new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
+
+    //scene.add(plane);
+
+    //// Example objects in your scene
+    //const objectsToTrack = [];
+
+    //// Add spheres to track
+    //for (let i = 0; i < 5; i++) {
+
+    //    const sphere = new THREE.Mesh(
+    //        new THREE.SphereGeometry(0.2, 16, 16),
+    //        new THREE.MeshStandardMaterial({ color: 0xff00ff })
+    //    );
+
+    //    sphere.position.set(Math.random() * 4 - 2, Math.random() * 4 - 2, Math.random() * 4 - 2);
+    //    scene.add(sphere);
+    //    objectsToTrack.push(sphere);
+    //}
+
+    //function updateCanvas() {
+
+    //    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    //    objectsToTrack.forEach((obj, index) => {
+    //        const pos = new THREE.Vector3();
+    //        obj.getWorldPosition(pos);
+    //        pos.project(camera);
+
+    //        const x = (pos.x * 0.5 + 0.5) * canvas.width;
+    //        const y = (- pos.y * 0.5 + 0.5) * canvas.height;
+
+    //        // Draw marker
+    //        ctx.fillStyle = "blue";
+    //        ctx.beginPath();
+    //        ctx.arc(x, y, 6, 0, Math.PI * 2);
+    //        ctx.fill();
+
+    //        // Label with index
+    //        ctx.fillStyle = "green";
+    //        ctx.font = "18px Arial";
+    //        ctx.fillText(`Obj${index}`, x + 8, y - 8);
+    //    });
+
+    //    texture.needsUpdate = true;
+    //}
+
+    //updateCanvas();
+
+
+
+    //const heartShape = new THREE.Shape();
+
+    //heartShape.moveTo(25, 25);
+    //heartShape.bezierCurveTo(25, 25, 20, 0, 0, 0);
+    //heartShape.bezierCurveTo(- 30, 0, - 30, 35, - 30, 35);
+    //heartShape.bezierCurveTo(- 30, 55, - 10, 77, 25, 95);
+    //heartShape.bezierCurveTo(60, 77, 80, 55, 80, 35);
+    //heartShape.bezierCurveTo(80, 35, 80, 0, 50, 0);
+    //heartShape.bezierCurveTo(35, 0, 25, 25, 25, 25);
+
+    //const extrudeSettings = {
+    //    depth: 8,
+    //    bevelEnabled: true,
+    //    bevelSegments: 2,
+    //    steps: 2,
+    //    bevelSize: 1,
+    //    bevelThickness: 1
+    //};
+
+    //const geometry = new THREE.ExtrudeGeometry(heartShape, extrudeSettings);
+
+    //const mesh = new THREE.Mesh(geometry, new THREE.MeshPhongMaterial({ color: 0x00ff00 }));
+
+    //scene.add(mesh);
+
+
+
+    //const x = 0, y = 0;
+
+    //const heartShape = new THREE.Shape();
+
+    //heartShape.moveTo(x + 5, y + 5);
+    //heartShape.bezierCurveTo(x + 5, y + 5, x + 4, y, x, y);
+    //heartShape.bezierCurveTo(x - 6, y, x - 6, y + 7, x - 6, y + 7);
+    //heartShape.bezierCurveTo(x - 6, y + 11, x - 3, y + 15.4, x + 5, y + 19);
+    //heartShape.bezierCurveTo(x + 12, y + 15.4, x + 16, y + 11, x + 16, y + 7);
+    //heartShape.bezierCurveTo(x + 16, y + 7, x + 16, y, x + 10, y);
+    //heartShape.bezierCurveTo(x + 7, y, x + 5, y + 5, x + 5, y + 5);
+
+    //const geometry = new THREE.ShapeGeometry(heartShape);
+    //const material = new THREE.MeshBasicMaterial({ color: 0x00ff00, side: THREE.DoubleSide });
+    //const mesh = new THREE.Mesh(geometry, material);
+    //scene.add(mesh);
+
+    //------------------ok------------------------------
+
+    //const shape = new THREE.Shape();
+
+    //shape.moveTo(0, 0);
+
+    //shape.bezierCurveTo(1, 1, 2, 2, 1, 3);
+
+    //shape.bezierCurveTo(2, 1, 2, 3, 1, 3);
+
+    //const geometry = new THREE.ShapeGeometry(shape);
+
+    //const material = new THREE.MeshBasicMaterial({ color: 0x00ff00, side: THREE.DoubleSide });
+
+    //const mesh = new THREE.Mesh(geometry, material);
+
+    //scene.add(mesh);
+
+
+
+    //const planeGeometry = new THREE.PlaneGeometry(1, 1, 300, 300);
+
+    //const planeMaterial = new THREE.MeshBasicMaterial({
+    //    color: 0xffffff,
+    //    wireframe: true,
+    //    side: THREE.DoubleSide
+    //});    //var planeMesh = new THREE.Mesh(planeGeometry, planeMaterial);    //scene.add(planeMesh);    //const materials = [
+    //    new THREE.MeshBasicMaterial({ color: 0xff0000 }), // red
+    //    new THREE.MeshBasicMaterial({ color: 0x00ff00 }), // green
+    //    new THREE.MeshBasicMaterial({ color: 0x0000ff }), // blue
+    //    new THREE.MeshBasicMaterial({ color: 0xffff00 })  // yellow
+    //];
+
+    //// Top-left
+    //const sphere1 = new THREE.Mesh(
+    //    new THREE.SphereGeometry(1, 32, 32, 0, Math.PI, 0, Math.PI / 2),
+    //    materials[0]
+    //);
+    //scene.add(sphere1);
+
+    //// Top-right
+    //const sphere2 = new THREE.Mesh(
+    //    new THREE.SphereGeometry(1, 32, 32, Math.PI, Math.PI, 0, Math.PI / 2),
+    //    materials[1]
+    //);
+    //scene.add(sphere2);
+
+    //// Bottom-left
+    //const sphere3 = new THREE.Mesh(
+    //    new THREE.SphereGeometry(1, 32, 32, 0, Math.PI, Math.PI / 2, Math.PI / 2),
+    //    materials[2]
+    //);
+    //scene.add(sphere3);
+
+    //// Bottom-right
+    //const sphere4 = new THREE.Mesh(
+    //    new THREE.SphereGeometry(1, 32, 32, Math.PI, Math.PI, Math.PI / 2, Math.PI / 2),
+    //    materials[3]
+    //);
+    //scene.add(sphere4);    const geometry = new THREE.SphereGeometry(1, 32, 32);
+    const colors = [];
+
+    for (let i = 0; i < geometry.attributes.position.count; i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(geometry.attributes.position, i);
+
+        if (v.x >= 0 && v.y >= 0) colors.push(1, 0, 0); // Red (top-right)
+        else if (v.x < 0 && v.y >= 0) colors.push(0, 1, 0); // Green (top-left)
+        else if (v.x < 0 && v.y < 0) colors.push(0, 0, 1); // Blue (bottom-left)
+        else colors.push(1, 1, 0); // Yellow (bottom-right)
+    }
+
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+    const material = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const sphere = new THREE.Mesh(geometry, material);
+    scene.add(sphere);
+
+
+    //-------------------------ok up---------------------------
+
+    //var points = [], spheres = [], curveLine;
+
+    //points = [
+    //    new THREE.Vector3(-40, 0, 0),   // Start
+    //    new THREE.Vector3(-20, 40, 0),  // CP1
+    //    new THREE.Vector3(20, -40, 0),  // CP2
+    //    new THREE.Vector3(40, 0, 0)     // End
+    //];
+
+    //const colors = [0x00ff00, 0xff0000, 0x0000ff, 0xffff00]; // Start, CP1, CP2, End
+
+    //for (let i = 0; i < points.length; i++) {
+    //    const sphere = new THREE.Mesh(
+    //        new THREE.SphereGeometry(1.5, 16, 16),
+    //        new THREE.MeshBasicMaterial({ color: colors[i] })
+    //    );
+    //    sphere.position.copy(points[i]);
+    //    scene.add(sphere);
+    //    spheres.push(sphere);
+
+    //    // Add transform controls for dragging
+    //    const transform = new THREE.TransformControls(camera, renderer.domElement);
+    //    transform.attach(sphere);
+    //    scene.add(transform);
+
+    //    transform.addEventListener('objectChange', updateCurve);
+    //}
+
+    //updateCurve();
+
+    //function updateCurve() {
+
+    //    if (curveLine)
+    //     scene.remove(curveLine);
+
+    //    // Get updated positions from spheres
+    //    points = spheres.map(s => s.position.clone());
+
+    //    const curve = new THREE.CubicBezierCurve3(points[0], points[1], points[2], points[3]);
+
+    //    const geometry = new THREE.BufferGeometry().setFromPoints(curve.getPoints(50));
+
+    //    const material = new THREE.LineBasicMaterial({ color: 0xffffff });
+
+    //    curveLine = new THREE.Line(geometry, material);
+
+    //    scene.add(curveLine);
+    //}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Extrude into 3D
+    //const geometry = new THREE.ExtrudeGeometry(shape, { depth: 5, bevelEnabled: false });
+    //const material = new THREE.MeshBasicMaterial({ color: 0x00ffcc, wireframe: true });
+    //const mesh = new THREE.Mesh(geometry, material);
+
+    //scene.add(mesh);
+
+
+
+
+
+
+
+
+
+
+    /*const geometry = new THREE.SphereGeometry(2, 16, 32);*/
+
+    //const geometry = new THREE.BoxGeometry(1,2,1);
+
+    //const wireframe = new THREE.WireframeGeometry(geometry);
+
+    //const line = new THREE.LineSegments(wireframe);
+    //line.material.depthTest = false;
+    //line.material.opacity = 0.5;
+    //line.material.transparent = true;
+
+    //scene.add(line);
+
+
+
+    //const material = new THREE.MeshStandardMaterial({
+    //    wireframe: true,
+    //    color: 'red'
+    //});
+
+    //const cube3 = new THREE.Mesh(geometry, material);
+    //scene.add(cube3);
+
+    //--------------------------------------
+    //const geometry = new THREE.BoxGeometry(2, 2, 2);
+    //const material = new THREE.MeshBasicMaterial({ color: 0xaaaaaa, transparent: true, opacity: 0.3 });
+    //const box = new THREE.Mesh(geometry, material);
+    //scene.add(box);
+
+
+    //const edges = new THREE.EdgesGeometry(geometry);
+    //const lineMaterial = new THREE.LineBasicMaterial({ color: 0x000000 });
+    //const wireframe = new THREE.LineSegments(edges, lineMaterial);
+    //scene.add(wireframe);
+
+//-----------------------------------------
+
+
+
+
+    //---------------------Raycaster------------------------------------------
+
+    var raycaster = new THREE.Raycaster();
+    var mouse = new THREE.Vector2();
+
+    function onMouseClick(event) {
+
+        var rect = container.getBoundingClientRect();
+
+        mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+
+        var intersects = raycaster.intersectObjects(scene.children);
+
+        if (intersects.length > 0) {
+
+            const intersect = intersects[0];
+
+            outlinePass.selectedObjects = [intersect.object];
+
+            colorVertices(intersect);
+
+        }
+        else {
+            outlinePass.selectedObjects = [];
+        }
+    }
+
+    container.addEventListener('click', onMouseClick);
+
+    function colorVertices(intersect) {
+        const geometry = intersect.object.geometry;
+        const colorAttr = geometry.attributes.color;
+
+        const face = intersect.face;
+        const a = face.a;
+        const b = face.b;
+        const c = face.c;
+
+        const color = new THREE.Color(Math.random(), Math.random(), Math.random());
+
+        colorAttr.setXYZ(a, color.r, color.g, color.b);
+        colorAttr.setXYZ(b, color.r, color.g, color.b);
+        colorAttr.setXYZ(c, color.r, color.g, color.b);
+
+        colorAttr.needsUpdate = true;
+    }
+
+    //----------------------------Loader----------------------------------------
+
+    //const loader = new THREE.GLTFLoader();
+    //loader.load(
+    //    "https://threejs.org/examples/models/gltf/DamagedHelmet/glTF/DamagedHelmet.gltf",
+    //    function (gltf) {
+    //        model = gltf.scene;
+    //        scene.add(model);
+
+    //        gltf.scene.traverse(c => {
+
+    //            if (c.isMesh) {
+    //                c.material = new THREE.MeshStandardMaterial({ color: 'lightblue', roughness: 0.2 });
+    //                var canvas = document.createElement('canvas');
+    //                canvas.width = canvas.height = 500;
+    //                var ctx = canvas.getContext('2d');
+    //                ctx.fillStyle = 'white';
+    //                ctx.fillRect(0, 0, 500, 500);
+    //                c.material.map = new THREE.CanvasTexture(canvas);
+    //                c.userData.history = [];
+    //            }
+    //        });
+    //    },
+    //    undefined,
+    //    function (error) {
+    //        console.error("Error loading model:", error);
+    //    }
+    //);
+
+    //--------------------------------------------------------------------
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        composer.render();
+        //renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+        var w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+
+    animate();
+
+</script>
+
+

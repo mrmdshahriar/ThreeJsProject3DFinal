@@ -1,0 +1,571 @@
+﻿
+@{
+    ViewBag.Title = "MoveSphereAlongCurve";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<script src="~/Scripts/js/three@0.147.0-build-three.min.js"></script>
+<script src="~/Scripts/js/three@0.147.0-examples-js-controls-OrbitControls.js"></script>
+<script src="~/Scripts/js/three@0.147.0-examples-js-exporters-GLTFExporter.js"></script>
+<script src="~/Scripts/js/three@0.147.0-examples-js-loaders-GLTFLoader.js"></script>
+
+
+<h2>MoveSphereAlongCurve</h2>
+
+<script>
+
+    //const scene = new THREE.Scene();
+    //const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    //const renderer = new THREE.WebGLRenderer({ antialias: true });
+    //renderer.setSize(window.innerWidth, window.innerHeight);
+    //document.body.appendChild(renderer.domElement);
+
+    //// === Create Sphere Geometry ===
+    //const geometry = new THREE.SphereGeometry(5, 64, 64); // smooth enough
+    //const colors = [];
+    //const color = new THREE.Color();
+
+    //for (let i = 0; i < geometry.attributes.position.count; i++) {
+    //    const x = geometry.attributes.position.getX(i);
+    //    const y = geometry.attributes.position.getY(i);
+
+    //    // Decide quadrant based on X and Y
+    //    if (y >= 0 && x >= 0) {
+    //        color.set(0xff0000); // Red (Top-Right)
+    //    } else if (y >= 0 && x < 0) {
+    //        color.set(0x00ff00); // Green (Top-Left)
+    //    } else if (y < 0 && x >= 0) {
+    //        color.set(0x0000ff); // Blue (Bottom-Right)
+    //    } else {
+    //        color.set(0xffff00); // Yellow (Bottom-Left)
+    //    }
+
+    //    colors.push(color.r, color.g, color.b);
+    //}
+
+    //// Apply vertex colors
+    //geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+
+    //// === Material & Mesh ===
+    //const material = new THREE.MeshPhongMaterial({
+    //    vertexColors: true, // enable vertex colors
+    //    shininess: 80
+    //});
+
+    //const sphere = new THREE.Mesh(geometry, material);
+    //scene.add(sphere);
+
+
+    //// === Lighting ===
+    //scene.add(new THREE.AmbientLight(0x404040));
+    //const light = new THREE.PointLight(0xffffff, 1);
+    //light.position.set(15, 20, 25);
+    //scene.add(light);
+
+    //// === Camera Setup ===
+    //camera.position.set(12, 8, 15);
+    //camera.lookAt(0, 0, 0);
+
+    //// === Animation Loop ===
+    //function animate() {
+    //    requestAnimationFrame(animate);
+    //    sphere.rotation.y += 0.01; // rotate sphere
+    //    renderer.render(scene, camera);
+    //}
+    //animate();
+
+
+
+
+
+
+
+
+    //---------------------------THIS IS OK-----------------------------
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // Create a quadratic curve in 3D
+    const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(0, 0, 0),    // Start
+        new THREE.Vector3(5, 10, 0),   // Control point
+        new THREE.Vector3(10, 0, 5)    // End
+    );
+
+    // Visualize the curve as a red line
+    const curvePoints = curve.getPoints(50);
+    const curveGeometry = new THREE.BufferGeometry().setFromPoints(curvePoints);
+    const curveMaterial = new THREE.LineBasicMaterial({ color: 0xff0000 });
+    const curveLine = new THREE.Line(curveGeometry, curveMaterial);
+    scene.add(curveLine);
+
+    // Create a sphere to move along the curve
+    //const sphereGeometry = new THREE.SphereGeometry(1, 32, 32);
+    //const sphereMaterial = new THREE.MeshPhongMaterial({ color: 0x00ff00 });
+    //const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+    //scene.add(sphere);
+
+
+    const geometry = new THREE.SphereGeometry(1, 64, 64); // smooth enough
+    const color = new THREE.Color();
+    const colors = [];
+
+    for (let i = 0; i < geometry.attributes.position.count; i++) {
+        const x = geometry.attributes.position.getX(i);
+        const y = geometry.attributes.position.getY(i);
+
+        // Decide quadrant based on X and Y
+        if (y >= 0 && x >= 0) {
+            color.set(0xff0000); // Red (Top-Right)
+        } else if (y >= 0 && x < 0) {
+            color.set(0x00ff00); // Green (Top-Left)
+        } else if (y < 0 && x >= 0) {
+            color.set(0x0000ff); // Blue (Bottom-Right)
+        } else {
+            color.set(0xffff00); // Yellow (Bottom-Left)
+        }
+
+        colors.push(color.r, color.g, color.b);
+    }
+
+    // Apply vertex colors
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+
+    const material = new THREE.MeshStandardMaterial({
+        vertexColors: true, // enable vertex colors
+        roughness: 0.2,
+        metalness: 0.2
+    });
+
+    const sphere = new THREE.Mesh(geometry, material);
+
+    scene.add(sphere);
+    sphere.position.set(-6, 5, 4);
+
+    //---------------------Easy One----------------------------------
+
+    const geometry77 = new THREE.SphereGeometry(3, 64, 64); // smooth enough
+
+    const colors77 = [];
+
+    const color77 = new THREE.Color();
+
+
+    //for (let i = 0; i < geometry77.attributes.position.count; i++) {
+
+    //    const x77 = geometry77.attributes.position.getX(i);
+    //    const y77 = geometry77.attributes.position.getY(i);
+
+        //// Decide quadrant based on X and Y
+        //if (y77 >= 0 && x77 >= 0) {
+
+        //    color77.set(0xff0000); // Red (Top-Right)
+        //} else if (y77 >= 0 && x77 < 0) {
+
+        //    color77.set(0x00ff00); // Green (Top-Left)
+        //} else if (y77 < 0 && x77 >= 0) {
+        //    color77.set(0x0000ff); // Blue (Bottom-Right)
+        //} else {
+        //    color77.set(0xffff00); // Yellow (Bottom-Left)
+        //}
+
+        //colors77.push(color77.r, color77.g, color77.b);
+    //}
+
+    // Apply vertex colors
+    //geometry77.setAttribute("color", new THREE.Float32BufferAttribute(colors77, 3));
+
+
+
+    const colors112 = [];
+
+    for (let i = 0; i < geometry77.attributes.position.count; i++) {
+
+        colors112.push(1, 1, 1); // default white
+    }
+
+    geometry77.setAttribute('color', new THREE.Float32BufferAttribute(colors112, 3));
+
+
+
+    const faceIndex = 0;
+
+    const color87 = new THREE.Color(0xff0000); // red
+
+    // Each face = 3 vertices
+    for (let i = faceIndex * 3; i < faceIndex * 3 + 3; i++) {
+
+        geometry77.attributes.color.setXYZ(i, color87.r, color87.g, color87.b);
+    }
+
+    geometry77.attributes.color.needsUpdate = true;
+
+    // === Material & Mesh ===
+    const material77 = new THREE.MeshPhongMaterial({
+        vertexColors: true, // enable vertex colors
+        shininess: 80,
+        wireframe: true
+    });
+    const sphere77 = new THREE.Mesh(geometry77, material77);
+
+    sphere77.position.set(2, 9, 8);
+
+    scene.add(sphere77);
+
+
+
+
+
+
+    //------------------TRIANGLE--------------
+
+    //const geometry22 = new THREE.BufferGeometry();
+
+    //// Define 3 vertices (triangle)
+    //const vertices = new Float32Array([
+    //    1, 2, 2,   // Vertex 1 (x, y, z)
+    //    5, 3, -6,   // Vertex 2
+    //    4, 10, 6    // Vertex 4
+    //]);
+
+    //// Create position attribute (3 numbers per vertex)
+    //geometry22.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+
+    //// Create a basic material
+    //const material22 = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, vertexColors: true });
+
+    //// Build mesh
+    //const mesh22 = new THREE.Mesh(geometry22, material22);
+    //scene.add(mesh22);
+
+
+    //const color22 = new THREE.Color();
+    //const colors22 = [];
+
+
+    ////for (let i = 0; i < geometry22.attributes.position.count; i++) {
+
+    ////    var x22 = geometry22.attributes.position.getX(i);
+    ////    var y22 = geometry22.attributes.position.getY(i);
+
+
+    ////    if (y22 >= 0 && x22 >= 0) {
+
+    ////        color22.set(0xacafff); // Red (Top-Right)
+    ////    } else if (y22 >= 0 && x22 < 0) {
+
+    ////        color22.set(0x00ff00); // Green (Top-Left)
+    ////    } else if (y22 < 0 && x22 >= 0) {
+
+    ////        color22.set(0x0000ff); // Blue (Bottom-Right)
+    ////    } else {
+
+    ////        color22.set(0xffff00); // Yellow (Bottom-Left)
+    ////    }
+    ////    colors22.push(color22.r, color22.g, color22.b);
+    ////}
+
+    //for (let i = 0; i < geometry22.attributes.position.count; i++) {
+
+    //   /* color22.setHSL(Math.random(1), Math.random(1), Math.random(1));*/
+
+    //    color22.setHSL(i / geometry22.attributes.position.count, 1, 0.5); // rainbow
+
+    //    colors22.push(color22.r, color22.g, color22.b);
+    //}
+
+    //geometry22.setAttribute('color', new THREE.Float32BufferAttribute(colors22, 3));
+
+
+    //-----------------------------------------
+
+
+    const geometry99 = new THREE.BoxGeometry(2, 2, 2);
+
+    const colors99 = [];
+
+    const color99 = new THREE.Color();
+
+    console.log(geometry99.attributes.position);
+
+    //for (let i = 0; i < geometry99.attributes.position.count; i++) {
+
+    //    //color99.setHSL(Math.random(1), Math.random(1), Math.random(1));
+
+    //    color99.setHSL(i / geometry99.attributes.position.count, 1.0, 0.5); // rainbow
+
+    //    colors99.push(color99.r, color99.g, color99.b);
+    //}
+
+
+    for (let i = 0; i < geometry99.attributes.position.count; i++) {
+
+        var x99 = geometry99.attributes.position.getX(i);
+        var y99 = geometry99.attributes.position.getY(i);
+
+
+        if (y99 >= 0 && x99 >= 0) {
+            color99.set(0xff0000); // Red (Top-Right)
+        } else if (y99 >= 0 && x99 < 0) {
+            color99.set(0x00ff00); // Green (Top-Left)
+        } else if (y99 < 0 && x99 >= 0) {
+            color99.set(0x0000ff); // Blue (Bottom-Right)
+        } else {
+            color99.set(0xffff00); // Yellow (Bottom-Left)
+        }
+
+        colors99.push(color99.r, color99.g, color99.b);
+    }
+
+    geometry99.setAttribute('color', new THREE.Float32BufferAttribute(colors99, 3));
+
+
+    /*    const material99 = new THREE.MeshBasicMaterial({ vertexColors: true });*/
+
+    const material99 = new THREE.MeshStandardMaterial({ vertexColors: true });
+    const cube99 = new THREE.Mesh(geometry99, material99);
+    scene.add(cube99);
+
+
+
+
+
+    //---------------------New Demo---------------------
+
+
+
+    const loader = new THREE.CubeTextureLoader();
+    const envMap = loader.load([
+        "\\img1.jpg", // right
+        "\\img2.jpg", // left
+        "\\img3.jpg", // top
+        "\\img1.jpg", // bottom
+        "\\img2.jpg", // front
+        "\\img3.jpg"  // back
+    ]);
+    scene.background = envMap; // optional: make background the environment
+
+    // === Create Sphere Geometry ===
+    const radius = 5;
+    const geometry45 = new THREE.SphereGeometry(radius, 64, 64);
+    const colors45 = [];
+    const color45 = new THREE.Color();
+
+    // Define 6 beach ball stripe colors
+    const stripeColors = [
+        0xff0000, // Red
+        0xffff00, // Yellow
+        0x00ff00, // Green
+        0x00ffff, // Cyan
+        0x0000ff, // Blue
+        0xff00ff  // Magenta
+    ];
+
+    // Cap threshold (top & bottom white caps)
+    const capThreshold = 0.95 * radius;
+
+    for (let i = 0; i < geometry45.attributes.position.count; i++) {
+        const x = geometry45.attributes.position.getX(i);
+        const y = geometry45.attributes.position.getY(i);
+        const z = geometry45.attributes.position.getZ(i);
+
+        if (y > capThreshold || y < -capThreshold) {
+            color45.set(0xffffff); // White caps
+        } else {
+            let angle = Math.atan2(z, x);
+            if (angle < 0) angle += Math.PI * 2;
+            const stripeIndex = Math.floor((angle / (Math.PI * 2)) * 6);
+            color45.set(stripeColors[stripeIndex]);
+        }
+
+        colors45.push(color45.r, color45.g, color45.b);
+    }
+    geometry45.setAttribute("color", new THREE.Float32BufferAttribute(colors45, 3));
+
+    const material45 = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        envMap: envMap,
+        metalness: 0.2,  // some reflection
+        roughness: 0.2,  // shiny surface
+    });
+    const sphere45 = new THREE.Mesh(geometry45, material45);
+
+    scene.add(sphere45);
+
+
+
+    //---------------------------------------------
+
+    const geometryBox = new THREE.BoxGeometry(3, 2, 1);
+
+    const colorsBox = [];
+    const colorBox = new THREE.Color();
+
+    for (let i = 0; i < geometryBox.attributes.position.count; i++) {
+        let h = i / geometryBox.attributes.position.count; // spread hues across vertices
+        let s = 1.0;   // full saturation
+        let l = 0.5;   // medium lightness
+
+        colorBox.setHSL(h, s, l);
+
+        colorsBox.push(colorBox.r, colorBox.g, colorBox.b);
+    }
+
+    geometryBox.setAttribute('color', new THREE.Float32BufferAttribute(colorsBox, 3));
+
+    const materialBox = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+    });
+
+    const cubeBox = new THREE.Mesh(geometryBox, materialBox);
+
+    cubeBox.position.set(12, 9, 6);
+    scene.add(cubeBox);
+
+
+
+
+
+
+
+
+
+    //-------------------------------
+
+
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0x404040));
+    const light = new THREE.PointLight(0xffffff, 1);
+    light.position.set(20, 20, 20);
+    scene.add(light);
+
+    // Camera position
+    camera.position.set(15, 10, 20);
+    camera.lookAt(5, 5, 0);
+
+    // Animation clock
+    const clock = new THREE.Clock();
+    const up = new THREE.Vector3(0, 1, 0); // World "up" direction
+
+    var t = 0;
+    var direction = 1;
+
+    function animate() {
+        requestAnimationFrame(animate);
+
+        // Loop t between 0 and 1
+        //const t = (clock.getElapsedTime() * 0.1) % 1;
+
+        t += 0.005 * direction;
+
+        if (t > 1) {
+            direction = -1;
+        }
+        else if (t < 0) {
+            direction = 1;
+        }
+
+        const position = curve.getPointAt(t);
+
+        sphere.position.copy(position);
+
+
+        const tangent = curve.getTangentAt(t).normalize();
+
+        const axis = new THREE.Vector3().crossVectors(up, tangent).normalize();
+
+        const radians = Math.acos(up.dot(tangent));
+
+        sphere.quaternion.setFromAxisAngle(axis, radians);
+
+
+        sphere45.rotation.y += 0.02;
+
+        sphere45.rotation.x -= 0.01;
+
+        //sphere45.rotation.z -= 0.01;
+
+        cubeBox.rotation.y += 0.02;
+
+        cubeBox.rotation.z += 0.02;
+
+
+        sphere77.rotation.x += 0.02;
+        sphere77.rotation.y += 0.02;
+        sphere77.rotation.z -= 0.05;
+        
+        renderer.render(scene, camera);
+    }
+
+    animate();
+
+
+
+
+
+
+    //----------------------------------------------
+
+    //const scene = new THREE.Scene();
+    //const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    //const renderer = new THREE.WebGLRenderer({ antialias: true });
+    //renderer.setSize(window.innerWidth, window.innerHeight);
+    //document.body.appendChild(renderer.domElement);
+
+    //// Create a quadratic curve in 3D
+    //const curve = new THREE.QuadraticBezierCurve3(
+    //    new THREE.Vector3(0, 0, 0),    // Start
+    //    new THREE.Vector3(5, 10, 0),   // Control point
+    //    new THREE.Vector3(10, 0, 5)    // End
+    //);
+
+    //// Visualize the curve as a line
+    //const curvePoints = curve.getPoints(50);
+    //const curveGeometry = new THREE.BufferGeometry().setFromPoints(curvePoints);
+    //const curveMaterial = new THREE.LineBasicMaterial({ color: 0xff0000 });
+    //const curveLine = new THREE.Line(curveGeometry, curveMaterial);
+    //scene.add(curveLine);
+
+    //// Create a small sphere to move along the curve
+    //const sphereGeometry = new THREE.SphereGeometry(0.3, 16, 16);
+    //const sphereMaterial = new THREE.MeshPhongMaterial({ color: 0x00ff00 });
+    //const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+    //scene.add(sphere);
+
+    //// Lighting
+    //scene.add(new THREE.AmbientLight(0x404040));
+    //const light = new THREE.PointLight(0xffffff, 1);
+    //light.position.set(20, 20, 20);
+    //scene.add(light);
+
+    //// Camera position
+    //camera.position.set(15, 10, 20);
+    //camera.lookAt(5, 5, 0);
+
+    //// Animation variables
+    //const clock = new THREE.Clock();
+
+    //function animate() {
+    //    requestAnimationFrame(animate);
+
+    //    // Time in range [0, 1] looping
+    //    const t = (clock.getElapsedTime() * 0.1) % 1;
+
+    //    // Get position along curve
+    //    const position = curve.getPointAt(t);
+    //    sphere.position.copy(position);
+
+    //    renderer.render(scene, camera);
+    //}
+
+    //animate();
+
+    //--------------------------------------------
+
+</script>
+

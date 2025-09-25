@@ -1,0 +1,59 @@
+﻿
+@{
+    ViewBag.Title = "ScreenRecorder";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>ScreenRecorder</h2>
+
+<button id="start">Start Recording</button>
+<button id="stop" disabled>Stop Recording</button>
+<video id="preview" controls autoplay></video>
+
+<script>
+
+    let mediaRecorder;
+    let recordedChunks = [];
+
+    document.getElementById('start').onclick = async () => {
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+            video: { mediaSource: 'screen' },
+            audio: true
+        });
+
+        //document.getElementById('preview').srcObject = stream;
+
+        mediaRecorder = new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+                recordedChunks.push(event.data);
+            }
+        };
+
+        mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'recorded_screen.webm';
+            a.click();
+        };
+
+        mediaRecorder.start();
+        document.getElementById('start').disabled = true;
+        document.getElementById('stop').disabled = false;
+    };
+
+    document.getElementById('stop').onclick = () => {
+        mediaRecorder.stop();
+        document.getElementById('start').disabled = false;
+        document.getElementById('stop').disabled = true;
+
+        const tracks = document.getElementById('preview').srcObject.getTracks();
+        tracks.forEach(track => track.stop()); // stop the stream
+    };
+
+
+</script>

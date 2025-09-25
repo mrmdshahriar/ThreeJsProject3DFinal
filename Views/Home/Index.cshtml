@@ -1,0 +1,1273 @@
+﻿@{
+    ViewBag.Title = "Home Page";
+}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r126/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.126.1/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+
+
+
+@*<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/postprocessing/OutlinePass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/shaders/UnpackDepthRGBAShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/shaders/SMAAShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/postprocessing/SMAAPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/exporters/GLTFExporter.js"></script>*@
+
+
+
+
+
+
+
+<main>
+
+    @* <div class="content">
+             <div id="label">Click on a tooth to see its number</div>
+             <div id="three-container" style="width:100%; height:600px;"></div>
+             <button onclick="Button('Missing')">Missing</button>
+             <button onclick="Button('Extraction')">Extraction</button>
+             <button onclick="Button('Root Canal')">Root Canal</button><br />
+             <button onclick="Button('Bridge')">Bridge</button>
+         </div>
+
+         <style>
+             #label {
+                 position: absolute;
+                 top: 10px;
+                 left: 10px;
+                 color: black;
+                 background-color: rgba(255, 255, 255, 0.8);
+                 padding: 5px 10px;
+                 border-radius: 5px;
+                 font-size: 18px;
+                 z-index: 1;
+             }
+
+             #three-container {
+                 border: 1px solid #ccc;
+                 border-radius: 6px;
+                 overflow: hidden;
+             }
+
+             .content {
+                 position: relative;
+             }
+
+             button {
+                 margin: 5px;
+                 padding: 10px 20px;
+                 font-size: 16px;
+                 cursor: pointer;
+             }
+         </style>
+
+
+         <script type="module">
+             const scene = new THREE.Scene();
+             scene.background = new THREE.Color('#717070');
+
+             const container = document.getElementById('three-container');
+             const label = document.getElementById('label');
+
+             const camera = new THREE.PerspectiveCamera(70, container.clientWidth / container.clientHeight, 0.1, 1000);
+             camera.position.set(0, 1, 3);
+
+             const renderer = new THREE.WebGLRenderer({ antialias: true });
+             renderer.setSize(container.clientWidth, container.clientHeight);
+             container.appendChild(renderer.domElement);
+
+             const controls = new THREE.OrbitControls(camera, renderer.domElement);
+             controls.enableDamping = true;
+
+             const raycaster = new THREE.Raycaster();
+             const mouse = new THREE.Vector2();
+
+             const light = new THREE.HemisphereLight(0xCCCCCC, 0x444444, 1);
+             light.position.set(0, 20, 0);
+             scene.add(light);
+
+             const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+             directionalLight.position.set(5, 10, 7.5);
+             scene.add(directionalLight);
+
+             const loader = new THREE.GLTFLoader();
+
+             let lastSelectedTooth = null;
+             const selectedTeeth = {};
+
+             loader.load('/Untitled.glb', (gltf) => {
+                 gltf.scene.traverse((child) => {
+                     if (child.isMesh) {
+                         if (!child.name || child.name === "") {
+                             child.name = "Tooth_" + child.id;
+                         }
+                         child.material = new THREE.MeshStandardMaterial({ color: '#dddddd' });
+                     }
+                 });
+                 gltf.scene.rotation.y = Math.PI;
+                 scene.add(gltf.scene);
+             }, undefined, (error) => {
+                 console.error('Error loading model:', error);
+             });
+
+             container.addEventListener('click', (event) => {
+                 const rect = container.getBoundingClientRect();
+                 mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+                 mouse.y = -((event.clientY - rect.top) / rect.height) + 1;
+
+                 raycaster.setFromCamera(mouse, camera);
+                 const intersects = raycaster.intersectObjects(scene.children, true);
+                 if (intersects.length > 0) {
+                     const selected = intersects[0].object;
+                     const name = selected.name || selected.parent?.name || "Unnamed";
+                     lastSelectedTooth = selected;
+                     console.log("Selected:", name);
+                     label.innerText = `Selected: ${name}`;
+                 }
+             });
+
+             function addRootCanalLine(tooth) {
+                 const bbox = new THREE.Box3().setFromObject(tooth);
+                 const center = new THREE.Vector3();
+                 bbox.getCenter(center);
+
+                 const material = new THREE.LineBasicMaterial({ color: 0xff0000 });
+                 const geometry = new THREE.BufferGeometry().setFromPoints([
+                     new THREE.Vector3(center.x, bbox.min.y, center.z),
+                     new THREE.Vector3(center.x, bbox.max.y, center.z)
+                 ]);
+
+                 const line = new THREE.Line(geometry, material);
+                 line.name = `${tooth.name}_rootcanal`;
+                 scene.add(line);
+             }
+
+             function addExtractionCross(tooth) {
+                 const bbox = new THREE.Box3().setFromObject(tooth);
+                 const center = new THREE.Vector3();
+                 bbox.getCenter(center);
+
+                 const cross1 = new THREE.Line(
+                     new THREE.BufferGeometry().setFromPoints([
+                         new THREE.Vector3(bbox.min.x, bbox.min.y, center.z),
+                         new THREE.Vector3(bbox.max.x, bbox.max.y, center.z)
+                     ]),
+                     new THREE.LineBasicMaterial({ color: 0xff0000 })
+                 );
+
+                 const cross2 = new THREE.Line(
+                     new THREE.BufferGeometry().setFromPoints([
+                         new THREE.Vector3(bbox.max.x, bbox.min.y, center.z),
+                         new THREE.Vector3(bbox.min.x, bbox.max.y, center.z)
+                     ]),
+                     new THREE.LineBasicMaterial({ color: 0xff0000 })
+                 );
+
+                 cross1.name = `${tooth.name}_extract1`;
+                 cross2.name = `${tooth.name}_extract2`;
+                 scene.add(cross1);
+                 scene.add(cross2);
+             }
+
+             let bridgeBuffer = [];
+
+             function addToBridgeGroup(tooth) {
+                 if (bridgeBuffer.includes(tooth)) return;
+
+                 bridgeBuffer.push(tooth);
+
+                 if (bridgeBuffer.length === 2) {
+                     createBridge(bridgeBuffer[0], bridgeBuffer[1]);
+                     bridgeBuffer = [];
+                 }
+             }
+
+             function createBridge(tooth1, tooth2) {
+                 const pos1 = new THREE.Box3().setFromObject(tooth1).getCenter(new THREE.Vector3());
+                 const pos2 = new THREE.Box3().setFromObject(tooth2).getCenter(new THREE.Vector3());
+
+                 const mid = new THREE.Vector3().addVectors(pos1, pos2).multiplyScalar(0.5);
+                 const dir = new THREE.Vector3().subVectors(pos2, pos1);
+                 const length = dir.length();
+
+                 const geometry = new THREE.BoxGeometry(length, 0.05, 0.05);
+                 const material = new THREE.MeshStandardMaterial({ color: 0xffa500, opacity: 0.6, transparent: true });
+
+                 const bridge = new THREE.Mesh(geometry, material);
+                 bridge.position.copy(mid);
+                 bridge.lookAt(pos2);
+                 bridge.rotateX(Math.PI / 2);
+                 scene.add(bridge);
+             }
+
+             function updateLabel() {
+                 if (lastSelectedTooth) {
+                     const status = selectedTeeth[lastSelectedTooth.name];
+                     label.innerText = `Selected: ${lastSelectedTooth.name} (${status})`;
+                 }
+             }
+
+
+             window.Button = function Button(status) {
+                 if (!lastSelectedTooth) {
+                     alert("Please select a tooth first.");
+                     return;
+                 }
+
+                 const name = lastSelectedTooth.name;
+                 selectedTeeth[name] = status;
+
+                 switch (status) {
+                     case "Missing":
+                         lastSelectedTooth.visible = false;
+                         break;
+                     case "Root Canal":
+                         addRootCanalLine(lastSelectedTooth);
+                         break;
+                     case "Extraction":
+                         addExtractionCross(lastSelectedTooth);
+                         break;
+                     case "Bridge":
+                         addToBridgeGroup(lastSelectedTooth);
+                         break;
+                     default:
+                         lastSelectedTooth.material.color.setHex(0xffffff);
+                 }
+
+                 updateLabel();
+             };
+
+             function animate() {
+                 controls.update();
+                 renderer.render(scene, camera);
+                 requestAnimationFrame(animate);
+             }
+
+             animate();
+
+             window.addEventListener('resize', () => {
+                 const width = container.clientWidth;
+                 const height = container.clientHeight;
+                 camera.aspect = width / height;
+                 camera.updateProjectionMatrix();
+                 renderer.setSize(width, height);
+             });
+
+
+             var toothToGroupMap = {
+
+               "1" : [ "Molar_lower_right_006006" , "Molar_upper_right_004006" ],
+              "2" : [ "Molar_lower_right_005004", "Molar_upper_right_005006" ],
+              "3" : [ "Molar_lower_right_004006" ,"Molar_upper_right_006006" ],
+              "4" : [ "Premolar_lower_right_004006" , "Premolar_upper_right_003006" ],
+              "5" : [ "Premolar_lower_right_003006", "Premolar_upper_right_002006" ] ,
+              "6" : [ "Canine_lower_right_001006", "Canine_upper_right_001006" ],
+              "7" : [ "Incisor_lower_right_003006", "Incisor_upper_right_003006" ] ,
+              "8" : [ "Incisor_upper_right_002006", "Incisor_lower_right_002006" ],
+              "9" : [ "Incisor_upper_left_002006", "Incisor_lower_left_004006" ] ,
+              "10" : [ "Incisor_upper_left_003006", "Incisor_lower_left_003006" ] ,
+              "11" : [ "Canine_upper_left_001006", "Canine_lower_left_001006" ],
+              "12" : [ "Premolar_upper_left_003006", "Premolar_lower_left_004006" ],
+              "13" : [ "Premolar_upper_left_004006", "Premolar_lower_left_003006" ],
+              "14" : [ "Molar_upper_left_004006", "Molar_lower_left_006006" ] ,
+              "15" : [ "Molar_lower_left_005006", "Molar_upper_left_005006" ] ,
+              "16" : [ "Molar_upper_left_006006", "Molar_lower_left_004002" ],
+              "17" : [ "Molar_lower_left_004003", "Molar_upper_left_006002" ],
+              "18" : [ "Molar_lower_left_005002", "Molar_upper_left_005002" ] ,
+              "19" : [ "Molar_lower_left_006002", "Molar_upper_left_004002" ],
+              "20" : [ "Premolar_lower_left_003002", "Premolar_upper_left_004002" ],
+              "21" : [ "Premolar_lower_left_004002", "Premolar_upper_left_003002" ],
+              "22" : [ "Canine_lower_left_001002", "Canine_upper_left_001002" ],
+              "23" : [ "Incisor_lower_left_003002", "Incisor_upper_left_003002" ] ,
+              "24" : [ "Incisor_lower_left_004002", "Incisor_upper_left_002002" ],
+              "25" : [ "Incisor_lower_right_002002", "Incisor_upper_right_002002" ],
+              "26" : [ "Incisor_lower_right_003002", "Incisor_upper_right_003002" ],
+              "27" : [ "Canine_lower_right_001002", "Canine_upper_right_001002" ],
+              "28" : [ "Premolar_lower_right_003002", "Premolar_upper_right_002002" ],
+              "29" : [ "Premolar_lower_right_004002", "Premolar_upper_right_003002" ] ,
+              "30" : [ "Molar_lower_right_004002", "Molar_upper_right_006002" ],
+              "31" : [ "Molar_lower_right_005002", "Molar_upper_right_005002" ] ,
+              "32" : [ "Molar_lower_right_006002", "Molar_upper_right_004002" ]
+
+             };
+
+        </script>  *@
+    @*  <div class="content">
+
+                  <button onclick="Button('Missing')">Missing</button>
+                  <button onclick="Button('Extraction')">Extraction</button>
+                  <button onclick="Button('Root Canal')">Root Canal</button>
+                  <button onclick="Button('Bridge')">Bridge</button>
+                  <button id="label"></button>
+                  <div id="three-container" style="width:100%; height:600px;"></div>
+              </div>
+
+              <style>
+
+
+                  #three-container {
+                      border: 1px solid #ccc;
+                      border-radius: 6px;
+                      overflow: hidden;
+                  }
+
+                  .content {
+                      position: relative;
+                  }
+
+                  button {
+                      margin: 5px;
+                      padding: 10px 20px;
+                      font-size: 16px;
+                      cursor: pointer;
+                  }
+              </style>
+
+
+              <script type="module">
+
+                   const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#717070');
+
+        const container = document.getElementById('three-container');
+        const label = document.getElementById('label');
+
+        const camera = new THREE.PerspectiveCamera(70, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, 1, 3);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        const light = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
+        scene.add(light);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        directionalLight.position.set(5, 10, 7.5);
+        scene.add(directionalLight);
+
+        const loader = new THREE.GLTFLoader();
+
+        let lastSelectedTooth = null;
+        const selectedTeeth = {};
+        let bridgeBuffer = [];
+
+        const toothToGroupMap = {
+                  T1= [01, 001], T2= [02, 002], T3= [03, 003], T4= [04, 004],
+                  T5= [05, 005], T6= [06, 006], T7= [07, 007], T8= [08, 008],
+                  T9= [09, 009], T10= [10, 010], T11= [11, 011], T12= [12, 012],
+                  T13= [13, 013], T14= [14, 014], T15= [15, 015], T16= [16, 016],
+                  T17= [17, 017], T18= [18, 018], T19= [19, 019], T20= [20, 020],
+                  T21= [21, 021], T22= [22, 022], T23= [23, 023], T24= [24, 024],
+                  T25= [25, 025], T26= [26, 026], T27= [27, 027], T28= [28, 028],
+                  T29= [29, 029], T30= [30, 030], T31= [31, 031], T32= [32, 032]
+        };
+
+        loader.load('/Untitled.glb', (gltf) => {
+          gltf.scene.traverse((child) => {
+            if (child.isMesh) {
+              if (!child.name || child.name === "") {
+                child.name = "Tooth_" + child.id;
+              }
+              child.material = new THREE.MeshStandardMaterial({ color: '#dddddd' });
+            }
+          });
+          gltf.scene.rotation.y = Math.PI;
+          scene.add(gltf.scene);
+        });
+
+        container.addEventListener('click', (event) => {
+          const rect = container.getBoundingClientRect();
+          mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+          mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+          raycaster.setFromCamera(mouse, camera);
+          const intersects = raycaster.intersectObjects(scene.children, true);
+          if (intersects.length > 0) {
+            const selected = intersects[0].object;
+            lastSelectedTooth = selected;
+            label.innerText = `Selected: ${selected.name}`;
+          }
+        });
+
+        function updateLabel() {
+          if (lastSelectedTooth) {
+            const status = selectedTeeth[lastSelectedTooth.name];
+            label.innerText = `Selected: ${lastSelectedTooth.name} (${status})`;
+          }
+        }
+
+        function addRootCanalLine(tooth) {
+          const bbox = new THREE.Box3().setFromObject(tooth);
+          const center = new THREE.Vector3();
+          bbox.getCenter(center);
+          const material = new THREE.LineBasicMaterial({ color: 0xff0000 });
+          const geometry = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(center.x, bbox.min.y, center.z),
+            new THREE.Vector3(center.x, bbox.max.y, center.z)
+          ]);
+          const line = new THREE.Line(geometry, material);
+          line.name = `${tooth.name}_rootcanal`;
+          scene.add(line);
+        }
+
+        function addExtractionCross(tooth) {
+          const bbox = new THREE.Box3().setFromObject(tooth);
+          const center = new THREE.Vector3();
+          bbox.getCenter(center);
+          const cross1 = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(bbox.min.x, bbox.min.y, center.z),
+              new THREE.Vector3(bbox.max.x, bbox.max.y, center.z)
+            ]),
+            new THREE.LineBasicMaterial({ color: 0xff0000 })
+          );
+          const cross2 = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(bbox.max.x, bbox.min.y, center.z),
+              new THREE.Vector3(bbox.min.x, bbox.max.y, center.z)
+            ]),
+            new THREE.LineBasicMaterial({ color: 0xff0000 })
+          );
+          cross1.name = `${tooth.name}_extract1`;
+          cross2.name = `${tooth.name}_extract2`;
+          scene.add(cross1);
+          scene.add(cross2);
+        }
+
+        function addToBridgeGroup(tooth) {
+          if (bridgeBuffer.includes(tooth)) return;
+          bridgeBuffer.push(tooth);
+          if (bridgeBuffer.length === 2) {
+            createBridge(bridgeBuffer[0], bridgeBuffer[1]);
+            bridgeBuffer = [];
+          }
+        }
+
+        function createBridge(tooth1, tooth2) {
+          const pos1 = new THREE.Box3().setFromObject(tooth1).getCenter(new THREE.Vector3());
+          const pos2 = new THREE.Box3().setFromObject(tooth2).getCenter(new THREE.Vector3());
+          const mid = new THREE.Vector3().addVectors(pos1, pos2).multiplyScalar(0.5);
+          const dir = new THREE.Vector3().subVectors(pos2, pos1);
+          const length = dir.length();
+          const geometry = new THREE.BoxGeometry(length, 0.05, 0.05);
+          const material = new THREE.MeshStandardMaterial({ color: 0xffa500, transparent: true, opacity: 0.6 });
+          const bridge = new THREE.Mesh(geometry, material);
+          bridge.position.copy(mid);
+          bridge.lookAt(pos2);
+          bridge.rotateX(Math.PI / 2);
+          scene.add(bridge);
+        }
+
+        window.Button = function Button(status) {
+          if (!lastSelectedTooth) {
+            alert("Please select a tooth first.");
+            return;
+          }
+
+          const name = lastSelectedTooth.name;
+          selectedTeeth[name] = status;
+
+          switch (status) {
+            case "Missing":
+              lastSelectedTooth.visible = false;
+              break;
+            case "Root Canal":
+              addRootCanalLine(lastSelectedTooth);
+              break;
+            case "Extraction":
+              addExtractionCross(lastSelectedTooth);
+              break;
+            case "Bridge":
+              addToBridgeGroup(lastSelectedTooth);
+              break;
+          }
+
+          updateLabel();
+        };
+
+        function animate() {
+          controls.update();
+          renderer.render(scene, camera);
+          requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+          const width = container.clientWidth;
+          const height = container.clientHeight;
+          camera.aspect = width / height;
+          camera.updateProjectionMatrix();
+          renderer.setSize(width, height);
+        }); *@
+
+
+    <div class="content">
+        <button onclick="applyStatus('Missing')">Missing</button>
+        <button onclick="applyStatus('Extraction')">Extraction</button>
+        <button onclick="applyStatus('Root Canal')">Root Canal</button>
+        <button onclick="applyStatus('Bridge')">Bridge</button>
+        <button id="label"></button>
+        <div id="three-container" style="width:100%; height:600px;"></div>
+    </div>
+
+
+    <style>
+        #three-container {
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .content {
+            position: relative;
+        }
+
+        button {
+            margin: 5px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+    </style>
+
+
+    <script type="module">
+        var scene = new THREE.Scene();
+        scene.background = new THREE.Color('#717070');
+
+        var container = document.getElementById('three-container');
+        var label = document.getElementById('label');
+
+        var camera = new THREE.PerspectiveCamera(100, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, 0, 3.5);
+
+        var renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+
+        renderer.shadowMapEnabled = true;
+        renderer.shadowMapType = THREE.PCFSoftShadowMap;
+
+        container.appendChild(renderer.domElement);
+
+        var controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        //var raycaster = new THREE.Raycaster();
+        //var mouse = new THREE.Vector2();
+
+        var light = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
+        scene.add(light);
+
+        var directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        directionalLight.position.set(5, 10, 7.5);
+        scene.add(directionalLight);
+
+        var loader = new THREE.GLTFLoader();
+        var selectedTeeth = {};
+        var selectedMeshes = new Set();
+        let bridgeBuffer = [];
+
+        //-------------------------------------------------------------
+
+        const geometry = new THREE.BoxGeometry(2, 2, 2);
+        //const material = new THREE.MeshStandardMaterial({ color: 0xffff0a });
+
+
+        const loader1 = new THREE.TextureLoader();
+        const texture1 = loader1.load('/fbimage.jpg');
+
+        const material = new THREE.MeshStandardMaterial({ map: texture1 });
+
+
+        const mesh1 = new THREE.Mesh(geometry, material);
+        //scene.add(mesh1);
+
+
+
+        var light = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
+        //scene.add(light);
+
+        var directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        directionalLight.position.set(5, 10, 7.5);
+        //scene.add(directionalLight);
+
+
+        //const canvas = document.createElement('canvas');
+        //canvas.width = 250;
+        //canvas.height = 250;
+        //canvas.style.border = "1px solid blue";
+        //const ctx = canvas.getContext('2d');
+        //const texture = new THREE.CanvasTexture(canvas);
+
+        // Set up event listener for clicks on the object
+        //const raycaster1 = new THREE.Raycaster();
+
+        //document.addEventListener('click', (event) => {
+
+        //    debugger;
+
+        //    const mouse = {
+
+        //        x: (event.clientX / window.innerWidth) * 2 - 1,
+        //        y: -(event.clientY / window.innerHeight) * 2 + 1
+        //    };
+
+        //    raycaster1.setFromCamera(mouse, camera);
+
+        //    debugger;
+
+        //    const intersects = raycaster1.intersectObjects(scene.children);
+
+        //    if (intersects.length > 0) {
+        //        const intersection = intersects[0];
+
+        //        const point = intersection.point;
+
+        //        console.log("point");
+        //        console.log(point);
+        //        const normal = intersection.face.normal;
+
+        //        console.log("normal");
+        //        console.log(normal);
+
+        //        // Calculate the UV coordinates based on the intersection point
+        //        const uv = intersection.uv;
+
+
+        //        // Draw on the canvas (e.g., a red dot)
+        //        ctx.fillStyle = 'red';
+        //        ctx.beginPath();
+
+        //        //ctx.arc(uv.x * canvas.width, uv.y * canvas.height, 10, 0, 2 * Math.PI);
+
+        //        //ctx.arc(uv.x + point.x, uv.y + point.y, 10, 0, 2 * Math.PI);
+
+        //        ctx.arc(16, 17, 50, 0, 2 * Math.PI);
+
+        //        ctx.fill();
+
+        //        // Update the texture
+        //        texture.needsUpdate = true;
+        //    }
+        //});
+
+        // Apply the texture to the material
+        //material.map = texture;
+
+
+        //----------------------------------------------------------------
+
+
+        //const x = 0, y = 0;
+
+        //const heartShape = new THREE.Shape();
+
+        //heartShape.moveTo(x + 1, y + 1);
+        //heartShape.bezierCurveTo(x + 5, y + 5, x + 4, y, x, y);
+        ////heartShape.bezierCurveTo(x - 6, y, x - 6, y + 7, x - 6, y + 7);
+        ////heartShape.bezierCurveTo(x - 6, y + 11, x - 3, y + 15.4, x + 5, y + 19);
+        ////heartShape.bezierCurveTo(x + 12, y + 15.4, x + 16, y + 11, x + 16, y + 7);
+        ////heartShape.bezierCurveTo(x + 16, y + 7, x + 16, y, x + 10, y);
+        ////heartShape.bezierCurveTo(x + 7, y, x + 5, y + 5, x + 5, y + 5);
+
+        //const geometry34 = new THREE.ShapeGeometry(heartShape);
+        //const material34 = new THREE.MeshStandardMaterial({ color: 0x00ff00, side: THREE.DoubleSide });
+        //const mesh34 = new THREE.Mesh(geometry34, material34);
+        //scene.add(mesh34);
+
+
+        //const path55 = new THREE.Path();
+
+        //const path = new THREE.Shape();
+
+        //// Move to the starting point (0, 0)
+        //path.moveTo(0, 0);
+
+        //// Add a cubic Bézier curve
+        //// Control point 1: (20, 50)
+        //// Control point 2: (80, 50)
+        //// End point: (100, 0)
+        //path.bezierCurveTo(3, 4, 3, 5);
+
+        //// To visualize the path, you can create a ShapeGeometry from it
+        //const geometry33 = new THREE.ShapeGeometry(path);
+        //const material33 = new THREE.MeshBasicMaterial({ color: 0x00ff00, side: THREE.DoubleSide });
+        //const mesh33 = new THREE.Mesh(geometry33, material33);
+
+        //scene.add(mesh33);
+
+
+
+        //--------------------------------
+
+        const path33 = new THREE.Path();
+
+        debugger;
+
+        path33.lineTo(0, 0.8);
+        path33.quadraticCurveTo(0, 1, 0.2, 1);
+        path33.lineTo(1, 1);
+
+        const points33 = path33.getPoints();
+
+        const geometry33 = new THREE.BufferGeometry().setFromPoints(points33);
+        const material33 = new THREE.LineBasicMaterial({ color: 0xffffff });
+
+        const line33 = new THREE.Line(geometry33, material33);
+        scene.add(line33);
+
+
+        //----------------------------------
+
+
+
+
+
+
+
+
+        loader.load('/finalTest.glb', (gltf) => {
+
+            console.log(scene.children);
+
+            gltf.scene.traverse((child) => {
+
+                child.castShadow = true;
+                child.recieveShadow = true;
+
+
+
+                if (child.isMesh) {
+                    if (!child.name || child.name === "") {
+                        child.name = "Tooth_" + child.id;
+                    }
+                    //child.material = new THREE.MeshStandardMaterial({ color: '#dddddd' });
+                }
+            });
+            gltf.scene.rotation.y = Math.PI;
+            scene.add(gltf.scene);
+        });
+
+        //container.addEventListener('click', (event) => {
+        //    var rect = container.getBoundingClientRect();
+        //    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        //    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+        //    raycaster.setFromCamera(mouse, camera);
+        //    var intersects = raycaster.intersectObjects(scene.children, true);
+        //    if (intersects.length > 0) {
+        //        var selected = intersects[0].object;
+        //        toggleToothSelection(selected);
+        //    }
+        //});
+
+        function toggleToothSelection(tooth) {
+            debugger;
+
+            tooth.castShadow = true;
+            tooth.recieveShadow = true;
+
+            if (selectedMeshes.has(tooth)) {
+                selectedMeshes.delete(tooth);
+                tooth.material.color.set('#dddddd');
+            } else {
+                selectedMeshes.add(tooth);
+                tooth.material.color.set('#00ccff');
+            }
+            console.log("Selected Meshes Contains : ");
+            console.log(selectedMeshes);
+            updateLabel();
+        }
+
+        function updateLabel() {
+            let summary = "Selected: ";
+            if (selectedMeshes.size === 0) {
+                summary += "None";
+            } else {
+                selectedMeshes.forEach(t => {
+                    var status = selectedTeeth[t.name] || "No Status";
+                    summary += `${t.name} (${status}), `;
+                });
+            }
+            label.innerText = summary.replace(/, $/, '');
+        }
+
+        function addRootCanalLine(tooth) {
+            var bbox = new THREE.Box3().setFromObject(tooth);
+            var center = new THREE.Vector3();
+            bbox.getCenter(center);
+            var material = new THREE.LineBasicMaterial({ color: 0xff0000 });
+            var geometry = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(center.x, bbox.min.y, (center.z) + 0.2),
+                new THREE.Vector3(center.x, bbox.max.y, (center.z) + 0.2)
+            ]);
+            var line = new THREE.Line(geometry, material);
+            line.name = `${tooth.name}_rootcanal`;
+            scene.add(line);
+        }
+
+        function Extraction2(toothNum, optional) {
+            var obj = scene.getObjectByName(toothNum);
+            if (obj) {
+                var bbox = new THREE.Box3().setFromObject(obj);
+                var center = bbox.getCenter(new THREE.Vector3());
+                var size = bbox.getSize(new THREE.Vector3());
+                var points1 = [
+                    new THREE.Vector3(bbox.min.x, bbox.min.y, center.z + size.z / 2),
+                    new THREE.Vector3(bbox.max.x, bbox.max.y, center.z + size.z / 2)
+                ];
+                var path1 = new THREE.CatmullRomCurve3(points1);
+                var tubeGeometry1 = new THREE.TubeGeometry(path1, 64, 0.007, 20, false);
+                var material1 = new THREE.MeshStandardMaterial({ color: 0xff0000, side: THREE.DoubleSide });
+                var tube1 = new THREE.Mesh(tubeGeometry1, material1);
+                scene.add(tube1);
+                var points2 = [
+                    new THREE.Vector3(bbox.max.x, bbox.min.y, center.z + size.z / 2),
+                    new THREE.Vector3(bbox.min.x, bbox.max.y, center.z + size.z / 2)
+                ];
+                var path2 = new THREE.CatmullRomCurve3(points2);
+                var tubeGeometry2 = new THREE.TubeGeometry(path2, 64, 0.007, 20, false);
+                var material2 = new THREE.MeshStandardMaterial({ color: 0xff0000, side: THREE.DoubleSide });
+                var tube2 = new THREE.Mesh(tubeGeometry2, material2);
+                scene.add(tube2);
+
+
+                var x = 0, y = 0;
+
+                var heartShape = new THREE.Shape();
+
+                heartShape.moveTo(x + 5, y + 5);
+                heartShape.bezierCurveTo(x + 5, y + 5, x + 4, y, x, y);
+                heartShape.bezierCurveTo(x - 6, y, x - 6, y + 7, x - 6, y + 7);
+                heartShape.bezierCurveTo(x - 6, y + 11, x - 3, y + 15.4, x + 5, y + 19);
+                heartShape.bezierCurveTo(x + 12, y + 15.4, x + 16, y + 11, x + 16, y + 7);
+                heartShape.bezierCurveTo(x + 16, y + 7, x + 16, y, x + 10, y);
+                heartShape.bezierCurveTo(x + 7, y, x + 5, y + 5, x + 5, y + 5);
+
+                var geometry22 = new THREE.ShapeGeometry(heartShape);
+                var material22 = new THREE.MeshStandardMaterial({ color: 0x00ff00, side: THREE.DoubleSide });
+                var mesh22 = new THREE.Mesh(geometry22, material22);
+                scene.add(mesh22);
+            }
+        }
+
+
+
+        function addExtractionCross(tooth) {
+            var bbox = new THREE.Box3().setFromObject(tooth);
+            var center = new THREE.Vector3();
+            bbox.getCenter(center);
+            var cross1 = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(bbox.min.x, bbox.min.y, (center.z) + 0.2),
+                    new THREE.Vector3(bbox.max.x, bbox.max.y, (center.z) + 0.2)
+                ]),
+                new THREE.LineBasicMaterial({ color: 0xff0000 })
+            );
+            var cross2 = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(bbox.max.x, bbox.min.y, (center.z) + 0.2),
+                    new THREE.Vector3(bbox.min.x, bbox.max.y, (center.z) + 0.2)
+                ]),
+                new THREE.LineBasicMaterial({ color: 0xff0000 })
+            );
+            cross1.name = `${tooth.name}_extract1`;
+            cross2.name = `${tooth.name}_extract2`;
+            scene.add(cross1);
+            scene.add(cross2);
+        }
+
+        function addToBridgeGroup(tooth) {
+            if (bridgeBuffer.includes(tooth)) return;
+            bridgeBuffer.push(tooth);
+            if (bridgeBuffer.length === 2) {
+                createBridge(bridgeBuffer[0], bridgeBuffer[1]);
+                bridgeBuffer = [];
+            }
+        }
+
+        function createBridge(tooth1, tooth2) {
+            var pos1 = new THREE.Box3().setFromObject(tooth1).getCenter(new THREE.Vector3());
+            var pos2 = new THREE.Box3().setFromObject(tooth2).getCenter(new THREE.Vector3());
+            var mid = new THREE.Vector3().addVectors(pos1, pos2).multiplyScalar(0.5);
+            var dir = new THREE.Vector3().subVectors(pos2, pos1);
+            var length = dir.length();
+            var geometry = new THREE.BoxGeometry(length, 0.05, 0.05);
+            var material = new THREE.MeshStandardMaterial({ color: 0xffa500, transparent: true, opacity: 0.6 });
+            var bridge = new THREE.Mesh(geometry, material);
+            bridge.position.copy(mid);
+            bridge.lookAt(pos2);
+            bridge.rotateX(Math.PI / 2);
+            scene.add(bridge);
+        }
+
+        window.applyStatus = function (status) {
+            if (selectedMeshes.size === 0) {
+                alert("Please select one or more teeth first.");
+                return;
+            }
+
+            selectedMeshes.forEach(tooth => {
+                selectedTeeth[tooth.name] = status;
+
+                switch (status) {
+                    case "Missing":
+                        tooth.visible = false;
+                        break;
+                    case "Root Canal":
+                        addRootCanalLine(tooth);
+                        break;
+                    case "Extraction":
+                        addExtractionCross(tooth);
+                        break;
+                    case "Bridge":
+                        addToBridgeGroup(tooth);
+                        break;
+                }
+            });
+
+            updateLabel();
+        };
+
+        function animate() {
+            controls.update();
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            var width = container.clientWidth;
+            var height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        });
+
+        // const scene = new THREE.Scene();
+        // scene.background = new THREE.Color('#717070');
+
+        // const container = document.getElementById('three-container');
+        // const label = document.getElementById('label');
+
+        // const camera = new THREE.PerspectiveCamera(70, container.clientWidth / container.clientHeight, 0.1, 1000);
+        // camera.position.set(0, 1, 3);
+
+        // const renderer = new THREE.WebGLRenderer({ antialias: true });
+        // renderer.setSize(container.clientWidth, container.clientHeight);
+        // container.appendChild(renderer.domElement);
+
+        // const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        // controls.enableDamping = true;
+
+        // const raycaster = new THREE.Raycaster();
+        // const mouse = new THREE.Vector2();
+
+        // const light = new THREE.HemisphereLight(0xCCCCCC, 0x444444, 1);
+        // light.position.set(0, 20, 0);
+        // scene.add(light);
+
+        // const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        // directionalLight.position.set(5, 10, 7.5);
+        // scene.add(directionalLight);
+
+        // const loader = new THREE.GLTFLoader();
+
+        // let lastSelectedTooth = null;
+        // const selectedTeeth = {};
+
+        // loader.load('/Untitled.glb', (gltf) => {
+        //     gltf.scene.traverse((child) => {
+        //         if (child.isMesh) {
+        //             if (!child.name || child.name === "") {
+        //                 child.name = "Tooth_" + child.id;
+        //             }
+        //             child.material = new THREE.MeshStandardMaterial({ color: '#dddddd' });
+        //         }
+        //     });
+        //     gltf.scene.rotation.y = Math.PI;
+        //     scene.add(gltf.scene);
+        // }, undefined, (error) => {
+        //     console.error('Error loading model:', error);
+        // });
+
+        // container.addEventListener('click', (event) => {
+        //     const rect = container.getBoundingClientRect();
+        //     mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        //     mouse.y = -((event.clientY - rect.top) / rect.height) + 1;
+
+        //     raycaster.setFromCamera(mouse, camera);
+        //     const intersects = raycaster.intersectObjects(scene.children, true);
+        //     if (intersects.length > 0) {
+        //         const selected = intersects[0].object;
+        //         const name = selected.name || selected.parent?.name || "Unnamed";
+        //         lastSelectedTooth = selected;
+        //         console.log("Selected:", name);
+        //         label.innerText = `Selected: ${name}`;
+        //     }
+        // });
+
+        // function addRootCanalLine(tooth) {
+        //     const bbox = new THREE.Box3().setFromObject(tooth);
+        //     const center = new THREE.Vector3();
+        //     bbox.getCenter(center);
+
+        //     const material = new THREE.LineBasicMaterial({ color: 0xff0000 });
+        //     const geometry = new THREE.BufferGeometry().setFromPoints([
+        //         new THREE.Vector3(center.x, bbox.min.y, center.z),
+        //         new THREE.Vector3(center.x, bbox.max.y, center.z)
+        //     ]);
+
+        //     const line = new THREE.Line(geometry, material);
+        //     line.name = `${tooth.name}_rootcanal`;
+        //     scene.add(line);
+        // }
+
+        // function addExtractionCross(tooth) {
+        //     const bbox = new THREE.Box3().setFromObject(tooth);
+        //     const center = new THREE.Vector3();
+        //     bbox.getCenter(center);
+
+        //     const cross1 = new THREE.Line(
+        //         new THREE.BufferGeometry().setFromPoints([
+        //             new THREE.Vector3(bbox.min.x, bbox.min.y, center.z),
+        //             new THREE.Vector3(bbox.max.x, bbox.max.y, center.z)
+        //         ]),
+        //         new THREE.LineBasicMaterial({ color: 0xff0000 })
+        //     );
+
+        //     const cross2 = new THREE.Line(
+        //         new THREE.BufferGeometry().setFromPoints([
+        //             new THREE.Vector3(bbox.max.x, bbox.min.y, center.z),
+        //             new THREE.Vector3(bbox.min.x, bbox.max.y, center.z)
+        //         ]),
+        //         new THREE.LineBasicMaterial({ color: 0xff0000 })
+        //     );
+
+        //     cross1.name = `${tooth.name}_extract1`;
+        //     cross2.name = `${tooth.name}_extract2`;
+        //     scene.add(cross1);
+        //     scene.add(cross2);
+        // }
+
+        // let bridgeBuffer = [];
+
+        // function addToBridgeGroup(tooth) {
+        //     if (bridgeBuffer.includes(tooth)) return;
+
+        //     bridgeBuffer.push(tooth);
+
+        //     if (bridgeBuffer.length === 2) {
+        //         createBridge(bridgeBuffer[0], bridgeBuffer[1]);
+        //         bridgeBuffer = [];
+        //     }
+        // }
+
+        // function createBridge(tooth1, tooth2) {
+        //     const pos1 = new THREE.Box3().setFromObject(tooth1).getCenter(new THREE.Vector3());
+        //     const pos2 = new THREE.Box3().setFromObject(tooth2).getCenter(new THREE.Vector3());
+
+        //     const mid = new THREE.Vector3().addVectors(pos1, pos2).multiplyScalar(0.5);
+        //     const dir = new THREE.Vector3().subVectors(pos2, pos1);
+        //     const length = dir.length();
+
+        //     const geometry = new THREE.BoxGeometry(length, 0.05, 0.05);
+        //     const material = new THREE.MeshStandardMaterial({ color: 0xffa500, opacity: 0.6, transparent: true });
+
+        //     const bridge = new THREE.Mesh(geometry, material);
+        //     bridge.position.copy(mid);
+        //     bridge.lookAt(pos2);
+        //     bridge.rotateX(Math.PI / 2);
+        //     scene.add(bridge);
+        // }
+
+        // function updateLabel() {
+        //     if (lastSelectedTooth) {
+        //         const status = selectedTeeth[lastSelectedTooth.name];
+        //         label.innerText = `Selected: ${lastSelectedTooth.name} (${status})`;
+        //     }
+        // }
+
+
+        // window.Button = function Button(status) {
+        //     if (!lastSelectedTooth) {
+        //         alert("Please select a tooth first.");
+        //         return;
+        //     }
+
+        //     const name = lastSelectedTooth.name;
+        //     selectedTeeth[name] = status;
+
+        //     switch (status) {
+        //         case "Missing":
+        //             lastSelectedTooth.visible = false;
+        //             break;
+        //         case "Root Canal":
+        //             addRootCanalLine(lastSelectedTooth);
+        //             break;
+        //         case "Extraction":
+        //             addExtractionCross(lastSelectedTooth);
+        //             break;
+        //         case "Bridge":
+        //             addToBridgeGroup(lastSelectedTooth);
+        //             break;
+        //         default:
+        //             lastSelectedTooth.material.color.setHex(0xffffff);
+        //     }
+
+        //     updateLabel();
+        // };
+
+        // function animate() {
+        //     controls.update();
+        //     renderer.render(scene, camera);
+        //     requestAnimationFrame(animate);
+        // }
+
+        // animate();
+
+        // window.addEventListener('resize', () => {
+        //     const width = container.clientWidth;
+        //     const height = container.clientHeight;
+        //     camera.aspect = width / height;
+        //     camera.updateProjectionMatrix();
+        //     renderer.setSize(width, height);
+        // });
+        // var toothToGroupMap = {
+
+        //            "T1"  : [ "01" , "001"],
+        //            "T2"  : [ "02", "002" ],
+        //            "T3"  : [ "03" ,"003" ],
+        //            "T4"  : [ "04" , "004"],
+        //            "T5"  : [ "05", "005" ] ,
+        //            "T6"  : [ "06", "006" ],
+        //            "T7"  : [ "07", "007" ] ,
+        //            "T8"  : [ "08", "008" ],
+        //            "T9"  : [ "09", "009" ] ,
+        //            "T10" : [ "10", "010" ] ,
+        //            "T11" : [ "11", "011" ],
+        //            "T12" : [ "12", "012" ],
+        //            "T13" : [ "13", "013" ],
+        //            "T14" : [ "14", "014" ] ,
+        //            "T15" : [ "15", "015" ] ,
+        //            "T16" : [ "16", "016" ],
+        //            "T17" : [ "17", "017" ],
+        //            "T18" : [ "18", "018" ] ,
+        //            "T19" : [ "19", "019" ],
+        //            "T20" : [ "20", "020" ],
+        //            "T21" : [ "21", "021" ],
+        //            "T22" : [ "22", "022" ],
+        //            "T23" : [ "23", "023" ] ,
+        //            "T24" : [ "24", "024" ],
+        //            "T25" : [ "25", "025" ],
+        //            "T26" : [ "26", "026" ],
+        //            "T27" : [ "27", "027" ],
+        //            "T28" : [ "28", "028" ],
+        //            "T29" : [ "29", "029" ] ,
+        //            "T30" : [ "30", "030" ],
+        //            "T31" : [ "31", "031" ] ,
+        //            "T32" : [ "32", "032" ]
+
+        //           };
+
+        //          element.addEventListener('click', () => {
+        //                 var toothNum = element.textContent.trim();
+
+        //                 if (selectedTeeth.has(toothNum)) {
+        //                 selectedTeeth.delete(toothNum);
+        //                 removeHighlight(toothNum);
+        //                 } else {
+        //                 selectedTeeth.add(toothNum);
+        //                 drawHighlight(toothNum, element);
+        //                 }
+
+        //                 console.log('Selected numbers:', Array.from(selectedTeeth));
+        //                 });
+        //                 });
+
+        //                 function removeHighlight(toothNum) {
+        //                 var highlight = highlightLayer.querySelector(`[data-number="${toothNum}"]`);
+        //                 if (highlight) {
+        //                 highlight.remove();
+        //                 }
+        //                 }
+
+        //                 function clearSelections() {
+        //                 selectedTeeth.clear();
+        //                 document.querySelectorAll('#labelt[data-number]').forEach(el => {
+        //                 el.remove();
+        //                 });
+        //                 }
+
+        //                 function RootCanal(toothNumbers) {
+
+        //                 toothNumbers.split(',').forEach(x => {
+        //                 var groupId = toothToGroupMap[x];
+        //                 var groupElement = document.getElementById(groupId);
+        //                 if (groupElement) addRootCanalLine(groupElement, x);
+        //                 });
+        //                 }
+
+        //                 function Missing(toothNumbers){
+
+        //                 var toothArrays = toothNumbers.split(',');
+
+        //                 toothArrays.forEach(x => {
+        //                 var groupId1 = toothToGroupMap[x];
+        //                 var groupElement1 = document.getElementById(groupId1);
+        //                 groupElement1.style.display = "none";
+        //                 });
+        //                 }
+
+        //                 function NotMissing(toothNumbers){
+
+        //                 var toothArrays = toothNumbers.split(',');
+
+        //                 toothArrays.forEach(x => {
+        //                 var groupId1 = toothToGroupMap[x];
+        //                 var groupElement1 = document.getElementById(groupId1);
+        //                 groupElement1.style.display = "block";
+        //                 });
+        //                 }
+
+        //                 function Extraction(toothNumbers){
+
+        //                 var toothArrays = toothNumbers.split(',');
+
+        //                 toothArrays.forEach(x => {
+        //                 var groupId1 = toothToGroupMap[x];
+        //                 var groupElement1 = document.getElementById(groupId1);
+        //                 addExtractionCross(groupElement1, x);
+        //                 });
+        //                 }
+
+        //                 function Bridge(toothNumbers) {
+        //                 toothNumbers.split(',').forEach(x => {
+        //                 var groupId = toothToGroupMap[x];
+        //                 var groupElement = document.getElementById(groupId);
+        //                 if (groupElement) addBridgeOverlay(groupElement, x);
+        //                 });
+        //                 }
+
+
+
+    </script>
+</main>

@@ -1,0 +1,90 @@
+﻿
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>PaintingFinal</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r126/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.126.1/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+    <div>
+        <canvas id="webgl"></canvas>
+
+        <script>
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+
+            const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('webgl') });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            // Create canvas texture
+            const drawCanvas = document.createElement('canvas');
+            drawCanvas.width = 512;
+            drawCanvas.height = 512;
+            const ctx = drawCanvas.getContext('2d');
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+
+            const texture = new THREE.CanvasTexture(drawCanvas);
+            const material = new THREE.MeshBasicMaterial({ map: texture });
+            const geometry = new THREE.PlaneGeometry(2, 2);
+            const mesh = new THREE.Mesh(geometry, material);
+            scene.add(mesh);
+
+            // Raycaster setup
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+
+            // Listen for clicks
+            renderer.domElement.addEventListener('click', (event) => {
+                // Get mouse position in NDC (normalized device coordinates)
+                mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+                // Raycast
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObject(mesh);
+
+                if (intersects.length > 0) {
+                    const uv = intersects[0].uv;
+
+                    if (uv) {
+                        // Convert UV to canvas coordinates
+                        const canvasX = uv.x * drawCanvas.width;
+                        const canvasY = (1 - uv.y) * drawCanvas.height; // Y is flipped in canvas
+
+                        console.log(`Canvas coords: x=${canvasX}, y=${canvasY}`);
+
+                        // Draw a red dot at the clicked point
+                        ctx.fillStyle = 'red';
+                        ctx.beginPath();
+                        ctx.arc(canvasX, canvasY, 5, 0, 2 * Math.PI);
+                        ctx.fill();
+
+                        // Update texture
+                        texture.needsUpdate = true;
+                    }
+                }
+            });
+
+            // Render loop
+            function animate() {
+                requestAnimationFrame(animate);
+                renderer.render(scene, camera);
+            }
+            animate();
+
+        </script>
+
+    </div>
+</body>
+</html>
